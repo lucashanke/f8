@@ -17,14 +17,14 @@
   const preset = $derived(COLOR_PRESETS.find((c) => c.value === store.settings.color));
 
   const RATIO_HINTS: Record<Ratio, string> = {
-    '3:4': 'Fills a profile grid tile exactly. The usual pick.',
-    '4:5': 'For scheduling apps that don’t take 3:4 yet. The grid hides a sliver of each side.',
+    '3:4': 'Fills a tile on your profile grid exactly. Start here.',
+    '4:5': 'For posting through tools like Later or Buffer. The grid hides a sliver of each side.',
   };
   const SHARPEN_HINTS: Record<Sharpen, string> = {
-    none: 'For photos you already sharpened in your editor.',
-    low: 'A light touch, kind to skin, sky and film grain.',
-    standard: 'Restores the crispness lost shrinking to 1080 px. Right for most photos.',
-    high: 'For fine detail like landscapes and architecture. Can look gritty on faces.',
+    none: 'Pick this if you already sharpened in your editor.',
+    low: 'A light touch. Good for skin, sky and film grain.',
+    standard: 'Brings back the crispness lost in resizing. Right for most photos.',
+    high: 'For fine detail, like landscapes and buildings. Can look gritty on faces.',
   };
 </script>
 
@@ -61,7 +61,7 @@
       oninput={(e) => store.setSettings({ border: e.currentTarget.valueAsNumber })}
     />
     <span class="hint">
-      Around each photo and between pairs. Keep it the same from post to post and your grid reads as one series.
+      Around each photo and between pairs. Keep it the same on every post so your grid looks like one series.
     </span>
   </label>
 
@@ -90,7 +90,7 @@
       </label>
     </div>
     <span class="hint">
-      Also fills the bands beside photos that aren’t cropped. The last circle picks any colour.
+      Also fills any bands beside photos that aren’t cropped. Tap the last circle to pick your own.
     </span>
   </div>
 

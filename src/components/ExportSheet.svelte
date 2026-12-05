@@ -56,11 +56,11 @@
   {/snippet}
 
   {#if status.kind === 'failed'}
-    <p class="warning" role="alert">Export failed: {status.message}</p>
+    <p class="warning" role="alert">Couldn't export: {status.message}</p>
   {:else}
     <div class="field" role="status">
       <span class="label tabular">
-        {ready ? `${slideCount(total)} ready` : `Rendering ${Math.min(done + 1, total)} of ${total}…`}
+        {ready ? `${slideCount(total)} ready` : `Making slide ${Math.min(done + 1, total)} of ${total}…`}
       </span>
       <progress max={total} value={done}></progress>
     </div>
@@ -71,8 +71,8 @@
       <button class="glass" class:primary={!shareable} onclick={download} disabled={!ready}>Download zip</button>
     </div>
     <p class="hint">
-      Full quality, {store.frame.width} × {store.frame.height}, sRGB, no location data. In Instagram, turn on Settings ›
-      Data usage and media quality › Upload at highest quality, or it recompresses your slides.
+      Full quality, {store.frame.width} × {store.frame.height}, with location data removed. Before you post, turn on
+      Upload at highest quality in Instagram (Settings › Data usage and media quality), or it will compress your slides.
     </p>
   {/if}
 </Sheet>

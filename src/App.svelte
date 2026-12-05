@@ -84,7 +84,7 @@
     <div class="title">
       <h1><Logo height={32} /></h1>
       {#if store.adding}
-        <span class="muted tabular" role="status">Adding {store.adding.done + 1}/{store.adding.total}…</span>
+        <span class="muted tabular" role="status">Adding {store.adding.done + 1} of {store.adding.total}…</span>
       {/if}
     </div>
     <div class="top-actions">
@@ -108,8 +108,8 @@
         <StartPrints />
         <h2>Every photo, the same frame</h2>
         <p class="muted">
-          Pick photos from your camera roll. Each becomes a slide with the same border, ready for an Instagram
-          carousel, and they never leave this device.
+          Pick some photos and each one becomes a slide with the same border, ready for an Instagram carousel. Your
+          photos never leave this device.
         </p>
         <button class="glass primary pill" onclick={pick} disabled={!!store.adding} {@attach tick}>
           <Icon name="plus" size={20} />

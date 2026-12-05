@@ -31,12 +31,12 @@ describe('percent', () => {
 
 describe('slideNote', () => {
   it.each<[string, Slide, string]>([
-    ['2:3 portrait', singleOf(portrait('a')), 'Portrait, 9% trimmed'],
+    ['2:3 portrait', singleOf(portrait('a')), 'Portrait, 9% cropped'],
     ['portrait at the window ratio', singleOf(makePhoto('a', 994, 1354)), 'Portrait'],
-    ['square, past max crop', singleOf(makePhoto('a', 4000, 4000)), 'Portrait, banded'],
-    ['single landscape', singleOf(landscape('a')), 'Landscape, banded'],
-    ['stacked 3:2 pair', pairOf(landscape('a'), landscape('b')), 'Stacked pair, 1% trimmed'],
-    ['two portraits', pairOf(portrait('a'), portrait('b')), 'Side by side, banded'],
+    ['square, past max crop', singleOf(makePhoto('a', 4000, 4000)), 'Portrait, with bands'],
+    ['single landscape', singleOf(landscape('a')), 'Landscape, with bands'],
+    ['stacked 3:2 pair', pairOf(landscape('a'), landscape('b')), 'Stacked pair, 1% cropped'],
+    ['two portraits', pairOf(portrait('a'), portrait('b')), 'Side by side, with bands'],
   ])('%s', (_, slide, expected) => {
     expect(note(slide)).toBe(expected);
   });
@@ -47,7 +47,7 @@ describe('warningText', () => {
 
   it('names the photo and the crop it would need', () => {
     expect(warningText({ kind: 'crop-too-large', photoId: 'a', lost: 0.266 }, nameOf)).toBe(
-      "photo a would need a 27% crop, so it's shown whole with bands.",
+      "photo a would lose 27% to a crop, so it's shown whole with bands instead.",
     );
   });
 
@@ -59,38 +59,38 @@ describe('warningText', () => {
 
 describe('pairErrorText and tooManyText', () => {
   it('explains why a mixed pair is refused', () => {
-    expect(pairErrorText('mixed')).toMatch(/landscape and a portrait can't share a frame/);
-    expect(pairErrorText('not-singles')).toMatch(/Unpair first/);
+    expect(pairErrorText('mixed')).toMatch(/landscape and a portrait can't share a slide/);
+    expect(pairErrorText('not-singles')).toMatch(/Unpair that slide first/);
   });
 
   it('warns only past 20 slides, with how many to remove', () => {
     expect(tooManyText(20)).toBeNull();
     expect(tooManyText(0)).toBeNull();
-    expect(tooManyText(23)).toBe('Instagram allows 20 slides per carousel. Remove 3 to post them all.');
+    expect(tooManyText(23)).toBe('Instagram takes up to 20 slides in a carousel. Remove 3 to post the rest.');
   });
 });
 
 describe('unreadableText', () => {
-  const tail = '. Use JPEG, PNG or WebP.';
+  const tail = '. Try a JPEG, PNG or WebP.';
 
   it('names a single file', () => {
-    expect(unreadableText(['IMG_1.HEIC'])).toBe(`Couldn't read IMG_1.HEIC${tail}`);
+    expect(unreadableText(['IMG_1.HEIC'])).toBe(`Couldn't open IMG_1.HEIC${tail}`);
   });
 
   it('names both of two files', () => {
-    expect(unreadableText(['a.heic', 'b.tif'])).toBe(`Couldn't read a.heic and b.tif${tail}`);
+    expect(unreadableText(['a.heic', 'b.tif'])).toBe(`Couldn't open a.heic and b.tif${tail}`);
   });
 
   it('names the first and counts the rest past two, so the toast stays short', () => {
-    expect(unreadableText(['a.heic', 'b.tif', 'c.raw'])).toBe(`Couldn't read a.heic and 2 more${tail}`);
+    expect(unreadableText(['a.heic', 'b.tif', 'c.raw'])).toBe(`Couldn't open a.heic and 2 more${tail}`);
     const many = Array.from({ length: 40 }, (_, i) => `IMG_20250914_183022_HDR_portrait_edited_${i}.HEIC`);
     const text = unreadableText(many);
-    expect(text).toBe(`Couldn't read ${many[0]} and 39 more${tail}`);
+    expect(text).toBe(`Couldn't open ${many[0]} and 39 more${tail}`);
     for (const name of many.slice(1)) expect(text).not.toContain(name);
   });
 
   it('keeps names exactly as given, punctuation and all', () => {
-    expect(unreadableText(['<b>x</b> &amp; y.jpg'])).toBe(`Couldn't read <b>x</b> &amp; y.jpg${tail}`);
+    expect(unreadableText(['<b>x</b> &amp; y.jpg'])).toBe(`Couldn't open <b>x</b> &amp; y.jpg${tail}`);
   });
 });
 

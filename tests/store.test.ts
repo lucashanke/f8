@@ -79,7 +79,7 @@ describe('adding photos', () => {
   it('skips non-images and reports the ones it could not read', async () => {
     const store = await storeWith(file('notes.txt', 'text/plain'), L('a'), file('bad_1x1.jpg'), file('IMG.HEIC', ''));
     expect(names(store)).toEqual(['a']);
-    expect(store.notice).toBe("Couldn't read bad_1x1.jpg and IMG.HEIC. Use JPEG, PNG or WebP.");
+    expect(store.notice).toBe("Couldn't open bad_1x1.jpg and IMG.HEIC. Try a JPEG, PNG or WebP.");
   });
 
   it('decodes one file at a time, reporting progress', async () => {
@@ -122,7 +122,7 @@ describe('selection and pairing', () => {
     store.slides.forEach((s) => store.toggleSelected(s.id));
     store.pairSelected();
     expect(names(store)).toEqual(['a', 'p']);
-    expect(store.notice).toMatch(/can't share a frame/);
+    expect(store.notice).toMatch(/can't share a slide/);
     expect(store.selection).toHaveLength(2);
   });
 
@@ -152,7 +152,7 @@ describe('selection and pairing', () => {
     const store = await storeWith(L('a'), P('p'));
     store.pairOnto(store.slides[0]!.id, store.slides[1]!.id);
     expect(names(store)).toEqual(['a', 'p']);
-    expect(store.notice).toMatch(/can't share a frame/);
+    expect(store.notice).toMatch(/can't share a slide/);
   });
 
   it('says which slides can be paired, by id', async () => {
