@@ -1,0 +1,258 @@
+<script lang="ts">
+  import ExportSheet from './components/ExportSheet.svelte';
+  import GridCheck from './components/GridCheck.svelte';
+  import Icon from './components/Icon.svelte';
+  import Pager from './components/Pager.svelte';
+  import Segmented from './components/Segmented.svelte';
+  import SelectionBar from './components/SelectionBar.svelte';
+  import SettingsSheet from './components/SettingsSheet.svelte';
+  import SlideList from './components/SlideList.svelte';
+  import { store } from './lib/app-store';
+  import { MAX_SLIDES } from './lib/carousel';
+  import { slideCount } from './lib/describe';
+  import type { View } from './lib/store.svelte';
+
+  const VIEWS: { value: View; label: string }[] = [
+    { value: 'slides', label: 'Slides' },
+    { value: 'preview', label: 'Preview' },
+    { value: 'grid', label: 'Grid' },
+  ];
+
+  let settings: SettingsSheet;
+  let exporter: ExportSheet;
+  let fileInput: HTMLInputElement;
+  let dragging = $state(false);
+
+  $effect(() => {
+    if (!store.notice) return;
+    const timer = setTimeout(() => (store.notice = null), 6000);
+    return () => clearTimeout(timer);
+  });
+
+  function pick() {
+    fileInput.click();
+  }
+
+  function onFiles(event: Event & { currentTarget: HTMLInputElement }) {
+    const files = event.currentTarget.files;
+    if (files) void store.addFiles(files);
+    event.currentTarget.value = '';
+  }
+
+  function onDragOver(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    dragging = true;
+  }
+
+  function onDrop(event: DragEvent) {
+    event.preventDefault();
+    dragging = false;
+    if (event.dataTransfer?.files) void store.addFiles(event.dataTransfer.files);
+  }
+
+  let empty = $derived(store.slides.length === 0);
+  let selecting = $derived(store.view === 'slides' && store.selection.length > 0);
+</script>
+
+<svelte:window ondragover={onDragOver} ondragleave={() => (dragging = false)} ondrop={onDrop} />
+
+<input bind:this={fileInput} class="sr-only" type="file" accept="image/*" multiple onchange={onFiles} tabindex="-1" />
+
+<div class="app">
+  <header class="top">
+    <div class="title">
+      <h1>f/8</h1>
+      {#if store.adding}
+        <span class="muted tabular" role="status">Adding {store.adding.done + 1} of {store.adding.total}…</span>
+      {:else if !empty}
+        <span class="muted tabular">{slideCount(store.slides.length)}</span>
+      {/if}
+    </div>
+    <div class="top-actions">
+      <button class="ghost icon-button" aria-label="Frame settings" onclick={() => settings.open()}>
+        <Icon name="sliders" size={22} />
+      </button>
+      {#if !empty}
+        <button
+          class="primary"
+          onclick={() => exporter.open()}
+          disabled={!!store.adding || store.slides.length > MAX_SLIDES}
+        >
+          Export
+        </button>
+      {/if}
+    </div>
+  </header>
+
+  <main>
+    {#if empty}
+      <section class="empty">
+        <h2>Start a carousel</h2>
+        <p class="muted">
+          Pick photos from your camera roll. Each becomes a slide with the same border, and they never leave this
+          device.
+        </p>
+        <button class="primary" onclick={pick} disabled={!!store.adding}>Add photos</button>
+        <p class="muted drop-hint">or drop them anywhere</p>
+      </section>
+    {:else if store.view === 'slides'}
+      <SlideList />
+    {:else if store.view === 'preview'}
+      <Pager />
+    {:else}
+      <GridCheck />
+    {/if}
+  </main>
+
+  {#if !empty}
+    <nav class="bottom">
+      {#if selecting}
+        <SelectionBar />
+      {:else}
+        <div class="views">
+          <Segmented options={VIEWS} value={store.view} label="View" onselect={(view) => (store.view = view)} />
+        </div>
+        <button class="icon-button add" aria-label="Add photos" onclick={pick} disabled={!!store.adding}>
+          <Icon name="plus" size={22} />
+        </button>
+      {/if}
+    </nav>
+  {/if}
+</div>
+
+<div class="toast-region" role="status">
+  {#if store.notice}
+    <div class="toast">
+      <span>{store.notice}</span>
+      <button class="ghost icon-button" aria-label="Dismiss" onclick={() => (store.notice = null)}>
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  {/if}
+</div>
+
+{#if dragging}
+  <div class="drop" aria-hidden="true">Drop photos to add them</div>
+{/if}
+
+<SettingsSheet bind:this={settings} />
+<ExportSheet bind:this={exporter} />
+
+<style>
+  .app {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(4px + env(safe-area-inset-top)) 8px 4px 16px;
+    background: var(--bg);
+  }
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  main {
+    flex: 1;
+    padding-bottom: 12px;
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+    padding: 18dvh 32px 0;
+  }
+  .empty h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .empty p {
+    margin: 0;
+    max-width: 32ch;
+    text-wrap: pretty;
+  }
+  .drop-hint {
+    font-size: 14px;
+  }
+  @media (pointer: coarse) {
+    .drop-hint {
+      display: none;
+    }
+  }
+  .bottom {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+  .views {
+    flex: 1;
+  }
+  .add {
+    flex: none;
+  }
+  .toast-region {
+    position: fixed;
+    left: 50%;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(calc(100% - 32px), 480px);
+    z-index: 10;
+  }
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 4px 16px;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  }
+  .toast span {
+    flex: 1;
+    padding: 8px 0;
+  }
+  .toast button {
+    flex: none;
+    color: inherit;
+  }
+  .drop {
+    position: fixed;
+    inset: 12px;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--accent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    font-size: 18px;
+    pointer-events: none;
+    z-index: 20;
+  }
+</style>

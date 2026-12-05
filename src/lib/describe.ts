@@ -1,0 +1,47 @@
+import { MAX_SLIDES, type PairError } from './carousel';
+import { isLandscape, pairKind } from './layout/layout';
+import { pyRound } from './layout/math';
+import type { LayoutWarning, Slide, SlideLayout } from './layout/types';
+
+/** Python's `{:.0%}`. */
+export function percent(fraction: number): string {
+  return `${pyRound(fraction * 100)}%`;
+}
+
+/** One-line summary of what happened to a slide, e.g. "Stacked pair, 1% trimmed". */
+export function slideNote(slide: Slide, layout: SlideLayout): string {
+  const trimmed = layout.trimmed ? `, ${percent(layout.trimmed)} trimmed` : '';
+  if (slide.kind === 'pair') return pairKind(...slide.photos) === 'stacked' ? `Stacked pair${trimmed}` : 'Side by side, banded';
+  if (isLandscape(slide.photo)) return 'Landscape, banded';
+  return layout.warnings.length ? 'Portrait, banded' : `Portrait${trimmed}`;
+}
+
+export function warningText(warning: LayoutWarning, nameOf: (photoId: string) => string): string {
+  switch (warning.kind) {
+    case 'single-landscape':
+      return 'A single landscape sits on bands. Pair it with another landscape for an even frame.';
+    case 'crop-too-large':
+      return `${nameOf(warning.photoId)} would need a ${percent(warning.lost)} crop, so it's shown whole with bands.`;
+    case 'side-by-side':
+      return 'Two portraits side by side end up small. Consider posting them as separate slides.';
+  }
+}
+
+export function pairErrorText(reason: PairError): string {
+  return reason === 'mixed'
+    ? "A landscape and a portrait can't share a frame: one of them would end up tiny. They stay as two slides."
+    : 'Only two single photos can be paired. Unpair first.';
+}
+
+/** "01", "02" … as in the list and the exported file names. */
+export const slideNumber = (index: number): string => String(index + 1).padStart(2, '0');
+
+export const slideCount = (count: number): string => `${count} ${count === 1 ? 'slide' : 'slides'}`;
+
+export const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+export function tooManyText(count: number): string | null {
+  const extra = count - MAX_SLIDES;
+  if (extra <= 0) return null;
+  return `Instagram allows ${MAX_SLIDES} slides per carousel. Remove ${extra} to post them all.`;
+}
