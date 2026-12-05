@@ -226,7 +226,7 @@
     transition: background-color 0.2s ease;
   }
   .dot[aria-selected='true']::after {
-    background: var(--accent);
+    background: var(--index);
   }
   /* Never more than a third of the screen, so the slide always shows; scrolls inside if it must. */
   /* Room for the position line and a two-line warning, so slides with and without one are the same size. */

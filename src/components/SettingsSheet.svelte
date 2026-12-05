@@ -115,7 +115,7 @@
   }
   .swatch[aria-pressed='true'],
   .swatch.active {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--index);
     outline-offset: 2px;
   }
   .custom {

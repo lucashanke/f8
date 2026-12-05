@@ -9,6 +9,9 @@
   --fill-strong: rgb(0 0 0 / 0.1);
   /* Ink, not a hue: the only colour on screen should come from the photos. */
   --accent: #1a1a19;
+  /* The logo's red index mark. Only for "this is the one that's set": never buttons or text. */
+  --index: #d23a2a;
+  --on-index: #ffffff;
   --on-accent: #ffffff;
   --primary: #1a1a19;
   --on-primary: #ffffff;
@@ -53,6 +56,9 @@
     --fill: rgb(255 255 255 / 0.07);
     --fill-strong: rgb(255 255 255 / 0.14);
     --accent: #efeeea;
+    /* A touch brighter, to hold 3:1 against the dark surfaces. */
+    --index: #e0453a;
+    --on-index: #ffffff;
     --on-accent: #111110;
     --primary: #efeeea;
     --on-primary: #111110;
@@ -125,7 +131,7 @@ button:disabled {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--index);
   outline-offset: 2px;
 }
 
@@ -186,6 +192,22 @@ button.danger {
   min-height: 32px;
   padding: 0 12px;
   font-size: 14px;
+}
+
+/* The chosen option gets the logo's index mark above it, like a lens set to a stop. */
+.segmented.quiet button[aria-pressed='true'] {
+  position: relative;
+}
+.segmented.quiet button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  translate: -50% 0;
+  width: 8px;
+  height: 7px;
+  background: var(--index);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 /*

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import html from '../index.html?raw';
 import iconSvg from '../public/icon.svg?raw';
-import { BG_DARK, BG_LIGHT } from '../src/brand';
+import logo from '../src/components/Logo.svelte?raw';
+import { BG_DARK, BG_LIGHT, INDEX_RED } from '../src/brand';
 import css from '../src/app.css?raw';
 import { COLOR_PRESETS } from '../src/lib/settings';
 
@@ -18,6 +19,15 @@ describe('brand colours stay in step', () => {
     const dark = css.split('@media (prefers-color-scheme: dark)')[1];
     expect(dark).toBeDefined();
     expect(bg(dark!)).toBe(BG_DARK);
+  });
+
+  it('app.css light --index is the logo red', () => {
+    const light = css.split('@media (prefers-color-scheme: dark)')[0]!;
+    expect(/--index:\s*(#[0-9a-f]{6})/i.exec(light)?.[1]?.toLowerCase()).toBe(INDEX_RED);
+  });
+
+  it('the logo draws its index mark in the logo red', () => {
+    expect(logo).toContain(`fill="${INDEX_RED}"`);
   });
 
   it('index.html takes its name, description and colours from brand.ts', () => {

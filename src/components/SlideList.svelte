@@ -281,9 +281,9 @@
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
   .selected .check {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    background: var(--index);
+    border-color: var(--index);
+    color: var(--on-index);
   }
   /* Only on the way in: deselecting stays instant. */
   .check :global(svg) {
