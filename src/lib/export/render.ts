@@ -1,4 +1,4 @@
-import { decodeOriented } from '../decode';
+import { decodeOriented } from '../decode-pixels';
 import { resample } from '../render/resample';
 import type { ExportJob, ExportOptions, Renderer } from './pipeline';
 import { unsharpMask } from './sharpen';
