@@ -11,17 +11,44 @@
   const id = $props.id();
   let dialog: HTMLDialogElement;
 
+  /** Playing the exit before the dialog really closes. */
+  let closing = $state(false);
+
   export function open() {
+    closing = false;
     dialog.showModal();
   }
 
+  /*
+   * Safari drops a closed dialog from the top layer at once, so a CSS exit
+   * transition never shows there. Slide it out first, then close it.
+   */
   export function close() {
-    dialog.close();
+    if (!dialog.open || closing) return;
+    closing = true;
+    // As long as the closing transition below (0.22s), then really close.
+    setTimeout(() => {
+      closing = false;
+      dialog.close();
+    }, 230);
+  }
+
+  /** Escape: animate out like any other dismissal. */
+  function oncancel(event: Event) {
+    event.preventDefault();
+    close();
   }
 </script>
 
 <!-- A tap on the backdrop (the dialog itself, outside .sheet) closes it. -->
-<dialog bind:this={dialog} aria-labelledby={id} {onclose} onclick={(e) => e.target === dialog && dialog.close()}>
+<dialog
+  bind:this={dialog}
+  class:closing
+  aria-labelledby={id}
+  {onclose}
+  {oncancel}
+  onclick={(e) => e.target === dialog && close()}
+>
   <!--
     showModal() focuses the first control, and iOS Safari rings it as if reached by keyboard.
     Focus the panel instead: Tab still goes to the first control.
@@ -71,7 +98,9 @@
       overlay 0.32s allow-discrete;
   }
   dialog:not([open]),
-  dialog:not([open])::backdrop {
+  dialog:not([open])::backdrop,
+  dialog.closing,
+  dialog.closing::backdrop {
     opacity: 0;
     /* Closing is the system answering: quicker than opening. */
     transition-duration: 0.22s, 0.15s, 0.22s, 0.22s;
@@ -83,7 +112,8 @@
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    dialog:not([open]) {
+    dialog:not([open]),
+    dialog.closing {
       translate: 0 100%;
       opacity: 1;
     }
@@ -94,7 +124,8 @@
       }
     }
     @media (min-width: 600px) {
-      dialog:not([open]) {
+      dialog:not([open]),
+      dialog.closing {
         translate: 0 16px;
         opacity: 0;
       }
