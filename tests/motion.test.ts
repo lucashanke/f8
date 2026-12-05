@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { quintOut } from 'svelte/easing';
 import css from '../src/app.css?raw';
-import { EASE_IN_OUT, EASE_OUT, MS, barIn, pinAt, prefersReducedMotion, recordStanding, rowIn, rowMove, rowOut, toastIn, toastOut } from '../src/lib/motion';
+import { EASE_IN_OUT, EASE_OUT, MS, barIn, pinAt, prefersReducedMotion, printIn, recordStanding, rowIn, rowMove, rowOut, toastIn, toastOut } from '../src/lib/motion';
 
 /** A 300 × 70 row at rest, as flip() measures it. */
 const node = { clientWidth: 300, clientHeight: 70, parentElement: null, style: {} } as unknown as HTMLElement;
@@ -85,6 +85,8 @@ describe('timing', () => {
 
 describe.each([
   { name: 'rowIn', fn: rowIn, from: 0.98, y: 0, duration: MS.rowEnter },
+  { name: 'printIn', fn: printIn, from: 0.98, y: 0, duration: MS.rowEnter },
+  { name: 'printIn (pop)', fn: (n: Element, p = {}) => printIn(n, { ...p, pop: true }), from: 0.85, y: 0, duration: MS.rowEnter },
   { name: 'rowOut', fn: rowOut, from: 0.97, y: 0, duration: MS.rowExit },
   { name: 'barIn', fn: barIn, from: 0.97, y: 0, duration: MS.barEnter },
   { name: 'toastIn', fn: toastIn, from: 0.97, y: 12, duration: MS.toastEnter },

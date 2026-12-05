@@ -13,6 +13,12 @@ describe('dropZone', () => {
     expect(dropZone(199, 100, 100)).toBe('after');
   });
 
+  it('splits a print across the same way, left to right', () => {
+    expect(dropZone(211, 200, 40)).toBe('before');
+    expect(dropZone(220, 200, 40)).toBe('pair');
+    expect(dropZone(229, 200, 40)).toBe('after');
+  });
+
   it('treats points outside the row as before or after it', () => {
     expect(dropZone(50, 100, 100)).toBe('before');
     expect(dropZone(250, 100, 100)).toBe('after');

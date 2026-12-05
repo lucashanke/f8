@@ -1,13 +1,12 @@
 <script lang="ts">
-  import Sortable from 'sortablejs';
   import { untrack } from 'svelte';
   import { store } from '../lib/app-store';
   import { slideCount, slideNote, slideNumber, tooManyText } from '../lib/describe';
-  import { REORDER_EDGES, dropZone } from '../lib/drag';
   import { slidePhotos } from '../lib/layout/layout';
   import { arrivesByAir } from '../lib/flight';
   import { tick } from '../lib/haptics';
-  import { EASE_OUT, prefersReducedMotion, recordStanding, rowIn, rowMove, rowOut } from '../lib/motion';
+  import { recordStanding, rowIn, rowMove, rowOut } from '../lib/motion';
+  import { reorderOrPair } from '../lib/reorder-or-pair';
   import Icon from './Icon.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
 
@@ -22,59 +21,6 @@
   $effect.pre(() => {
     void store.slides;
     untrack(() => recordStanding(list, before));
-  });
-
-  $effect(() => {
-    let dragged = '';
-    let nextNode: Node | null = null;
-
-    // Sortable only reorders near a row's edges (see lib/drag.ts); this watches the middle band.
-    function track(event: PointerEvent) {
-      const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('li[data-id]');
-      const id = row?.dataset.id;
-      if (!row || !id || id === dragged) {
-        pairTarget = null;
-        return;
-      }
-      const { top, height } = row.getBoundingClientRect();
-      pairTarget = dropZone(event.clientY, top, height) === 'pair' && store.canPair(dragged, id) ? id : null;
-    }
-
-    const sortable = Sortable.create(list, {
-      handle: '.handle',
-      forceFallback: true,
-      // The floating copy goes on <body>, so the list only ever holds Svelte's own nodes.
-      fallbackOnBody: true,
-      // Rows making way for the dragged one: same curve as everything else, no slide under reduced motion.
-      animation: prefersReducedMotion() ? 0 : 150,
-      easing: EASE_OUT,
-      ghostClass: 'ghost-row',
-      invertSwap: true,
-      invertedSwapThreshold: REORDER_EDGES,
-      onStart({ item }) {
-        dragged = item.dataset.id ?? '';
-        nextNode = item.nextSibling;
-        document.addEventListener('pointermove', track, { passive: true });
-      },
-      onEnd({ item, from, oldIndex, newIndex }) {
-        document.removeEventListener('pointermove', track);
-        const target = pairTarget;
-        pairTarget = null;
-        if (oldIndex === undefined || newIndex === undefined) return;
-        drop.settled = oldIndex !== newIndex;
-        // Svelte reads the flag while it reconciles, which finishes before the next frame.
-        requestAnimationFrame(() => (drop.settled = false));
-        // Put the row back exactly where Svelte left it (before its old next node, which may be
-        // Svelte's own end marker rather than a row), then let state drive the change.
-        if (oldIndex !== newIndex) from.insertBefore(item, nextNode);
-        if (target) store.pairOnto(dragged, target);
-        else if (oldIndex !== newIndex) store.move(oldIndex, newIndex);
-      },
-    });
-    return () => {
-      document.removeEventListener('pointermove', track);
-      sortable.destroy();
-    };
   });
 
   /** A photo's first thumbnail comes up out of the paper, like a print in the developer tray; only once. */
@@ -94,7 +40,19 @@
   <p class="warning limit" role="status">{tooMany}</p>
 {/if}
 
-<ol bind:this={list} class="list">
+<ol
+  bind:this={list}
+  class="list"
+  {@attach reorderOrPair({
+    handle: '.handle',
+    ghostClass: 'ghost-row',
+    drop,
+    canPair: (id, ontoId) => store.canPair(id, ontoId),
+    target: (id) => (pairTarget = id),
+    pair: (id, ontoId) => store.pairOnto(id, ontoId),
+    move: (from, to) => store.move(from, to),
+  })}
+>
   {#each store.slides as slide, i (slide.id)}
     {@const layout = store.layouts[i]!}
     {@const isSelected = selected.has(slide.id)}

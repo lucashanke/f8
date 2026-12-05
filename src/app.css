@@ -376,3 +376,25 @@ button.danger {
   transform-origin: 0 0;
   pointer-events: none;
 }
+
+/* lib/sheet-drag.ts: a print picked up off the contact sheet, under the finger. */
+.lifted-print {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: var(--print-shadow), 0 12px 28px rgb(0 0 0 / 0.22);
+  pointer-events: none;
+}
+.lifted-print canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lifted-print {
+    transition: scale 160ms var(--ease-out);
+  }
+}

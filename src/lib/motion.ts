@@ -60,6 +60,13 @@ function appear({ scale, y = 0, duration }: Path, { instant = false, reduced = p
 
 export const rowIn = (_node: Element, params: Params = {}) => appear({ scale: 0.98, duration: MS.rowEnter }, params);
 
+/**
+ * A print coming onto the contact sheet. `pop`: it's the pair just made by a
+ * drop, so it comes up from further down, as the dragged print shrinks into it.
+ */
+export const printIn = (_node: Element, { pop = false, ...params }: Params & { pop?: boolean } = {}) =>
+  appear({ scale: pop ? 0.85 : 0.98, duration: MS.rowEnter }, params);
+
 /** The bottom bar swapping between views and the selection toolbar: in only, the old bar just goes. */
 export const barIn = (_node: Element, params: Params = {}) => appear({ scale: 0.97, duration: MS.barEnter }, params);
 

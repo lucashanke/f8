@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { flushSync, untrack } from 'svelte';
   import { store } from '../lib/app-store';
   import { slideNote, tooManyText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
   import { tick } from '../lib/haptics';
   import { flyPhotos } from '../lib/flight';
-  import { prefersReducedMotion, recordStanding, rowIn, rowMove, rowOut } from '../lib/motion';
+  import { prefersReducedMotion, printIn, recordStanding, rowMove, rowOut } from '../lib/motion';
+  import { sheetDrag } from '../lib/sheet-drag';
   import type { Photo, Placement, Slide, SlideLayout } from '../lib/layout/types';
   import Icon from './Icon.svelte';
   import CropHandle from './CropHandle.svelte';
@@ -51,6 +52,49 @@
 
   // Open on the slide chosen elsewhere (e.g. "Preview" in the list); after that, scrolling drives `current`.
   $effect(() => go(untrack(() => store.current), 'instant'));
+
+  /** What a drop would do now: the print it would pair with, or where it would go (sheet px). */
+  let pairTarget = $state<string | null>(null);
+  let caret = $state<number | null>(null);
+  /** Photos being paired on the sheet right now: the print they come up in pops in. */
+  let merging: ReadonlySet<string> = new Set();
+
+  /** Bring the slide holding this photo on show, wherever a change put it. */
+  function showSlideWith(photoId: string) {
+    const index = store.slides.findIndex((s) => slidePhotos(s).some((p) => p.id === photoId));
+    if (index < 0) return;
+    store.current = index;
+    flushSync();
+    go(index, 'instant');
+  }
+
+  /**
+   * A print dropped on another: the new pair pops up on the sheet and comes on
+   * show, its photos flying together on the slide. Returns the pair's id.
+   */
+  function pairOnSheet(id: string, ontoId: string): string | undefined {
+    const dragged = store.slides[store.indexById.get(id) ?? -1];
+    const onto = store.slides[store.indexById.get(ontoId) ?? -1];
+    if (!dragged || !onto) return;
+    const photoId = slidePhotos(onto)[0]!.id;
+    merging = new Set([dragged, onto].flatMap(slidePhotos).map((p) => p.id));
+    try {
+      flyPhotos(store, () => {
+        store.pairOnto(id, ontoId);
+        showSlideWith(photoId);
+      });
+    } finally {
+      merging = new Set();
+    }
+    return store.slides[store.current]?.id;
+  }
+
+  /** A print moved along the sheet: stay on the slide you were looking at. */
+  function moveOnSheet(from: number, to: number) {
+    const shown = store.slides[store.current];
+    store.move(from, to);
+    if (shown) showSlideWith(slidePhotos(shown)[0]!.id);
+  }
 
   /** Where each print stood before the latest change, for rowOut to pin leaving prints. */
   const before = new Map<string, DOMRect>();
@@ -222,14 +266,28 @@
     {/each}
   </div>
 
-  <div class="sheet" role="tablist" aria-label="Slides" bind:this={sheet}>
+  <!-- Hold a print to drag it: onto another to pair them, or between two to move it. -->
+  <div
+    class="sheet"
+    role="tablist"
+    aria-label="Slides"
+    bind:this={sheet}
+    {@attach sheetDrag({
+      holdMs: 250,
+      canPair: (id, ontoId) => store.canPair(id, ontoId),
+      show: (target) => ({ pair: pairTarget, caret } = target),
+      pair: pairOnSheet,
+      move: moveOnSheet,
+    })}
+  >
     {#each store.slides as s, i (s.id)}
       <!-- Prints come and go like the list's rows (a pair, an unpair, a removal), and the rest close up. -->
       <button
         class="exposure"
+        class:pair-target={pairTarget === s.id}
         data-id={s.id}
         animate:rowMove
-        in:rowIn
+        in:printIn={{ pop: slidePhotos(s).some((p) => merging.has(p.id)) }}
         out:rowOut={{ before: before.get(s.id) }}
         role="tab"
         aria-selected={i === store.current}
@@ -243,6 +301,10 @@
         <span class="number tabular">{i + 1}</span>
       </button>
     {/each}
+    {#if caret !== null}
+      <!-- Where the dragged print would go. -->
+      <span class="caret" style:translate="{caret}px 0"></span>
+    {/if}
     {#if mark}
       <!-- The logo's index mark, pointing at the slide on show as it points at the 8. -->
       <svg
@@ -372,6 +434,35 @@
     width: calc(var(--print-height) * var(--ratio));
     border-radius: 2px;
     box-shadow: var(--print-shadow);
+  }
+  /* The print a drop would pair with: outlined like the list's row, on a layer of its own. */
+  .print::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px var(--accent);
+    opacity: 0;
+    transition: opacity 120ms var(--ease-out);
+    pointer-events: none;
+  }
+  .pair-target .print::after {
+    opacity: 1;
+  }
+  /* Where a moved print would go: a hairline between two prints, drawn in as it's found. */
+  .caret {
+    position: absolute;
+    top: 15px;
+    bottom: 6px;
+    left: -1px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    pointer-events: none;
+    transition: opacity 120ms var(--ease-out);
+    @starting-style {
+      opacity: 0;
+    }
   }
   .print :global(.slide) {
     border-radius: inherit;
