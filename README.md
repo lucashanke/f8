@@ -10,6 +10,19 @@ to Instagram.
 Everything runs on your phone. Photos never leave the device, nothing is
 uploaded, and after the first visit the app works offline.
 
+## Privacy
+
+- Your photos are read and framed in your browser. Nothing is uploaded, and
+  the finished slides only go where you share or save them.
+- Exported slides carry no EXIF data: no location, camera, or date.
+- The only thing saved is your frame settings (ratio, border, colour,
+  sharpening), in this browser's local storage.
+- No accounts, analytics, cookies or third-party scripts or fonts. The page's
+  Content Security Policy blocks requests to any other site.
+- The site is hosted on GitHub Pages, so GitHub sees the usual request details
+  (IP address, browser) when the app is downloaded or updated, as any web host
+  would. See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
 ## Install on your phone
 
 **iPhone (Safari):** open the link, tap the Share button, then **Add to Home Screen**.

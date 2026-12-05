@@ -116,6 +116,7 @@
           Add photos
         </button>
         <p class="muted drop-hint">or drop them anywhere</p>
+        <p class="muted fine-print">No account, no tracking, nothing uploaded.</p>
       </section>
     {:else if store.view === 'slides'}
       <SlideList />
@@ -264,6 +265,9 @@
     .empty > .drop-hint {
       animation-delay: 540ms;
     }
+    .empty > .fine-print {
+      animation-delay: 580ms;
+    }
     @keyframes rise {
       from {
         opacity: 0;
@@ -296,6 +300,11 @@
   }
   .drop-hint {
     font-size: 14px;
+  }
+  .empty .fine-print {
+    font-size: 13px;
+    margin-top: 4px;
+    max-width: none;
   }
   @media (pointer: coarse) {
     .drop-hint {
