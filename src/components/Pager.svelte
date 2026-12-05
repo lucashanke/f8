@@ -11,6 +11,34 @@
   import SlideCanvas from './SlideCanvas.svelte';
 
   let track: HTMLDivElement;
+  /** The slide's width in CSS px: as wide as the page, unless the height runs out first. */
+  let frameWidth = $state(0);
+
+  /*
+   * The slide row takes only the slide's height, so the notes sit right under it
+   * and spare height (a tall phone) collects above the dots rather than around
+   * the slide. That needs the slide's size before layout: measure what's left
+   * once the notes are placed, and fit the frame's ratio to it.
+   */
+  $effect(() => {
+    const ratio = store.frame.width / store.frame.height;
+    // Re-measure when the first page (whose notes are observed) is replaced.
+    void store.slides[0]?.id;
+    const fit = () => {
+      const notes = track.querySelector<HTMLElement>('.info')?.offsetHeight ?? 0;
+      const style = getComputedStyle(track);
+      const stagePad = 8;
+      const sidePad = matchMedia('(max-width: 599px)').matches ? 0 : 32;
+      const height = track.clientHeight - parseFloat(style.paddingTop) - notes - stagePad;
+      frameWidth = Math.max(0, Math.min(track.clientWidth - sidePad, height * ratio, 560));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(track);
+    const notes = track.querySelector('.info');
+    if (notes) observer.observe(notes);
+    return () => observer.disconnect();
+  });
 
   /** A tap on a dot glides there; keys and reduced motion jump. */
   function go(index: number, behavior: ScrollBehavior = prefersReducedMotion() ? 'instant' : 'smooth') {
@@ -65,7 +93,7 @@
     └────────────────────────────────────┘
             • ● • •                          dots
 -->
-<section class="pager" aria-roledescription="carousel" aria-label="Carousel preview">
+<section class="pager" aria-roledescription="carousel" aria-label="Carousel preview" style:--frame-width="{frameWidth}px">
   <div class="track" bind:this={track} onscroll={onScroll}>
     {#each store.slides as s, i (s.id)}
       {@const layout = store.layouts[i]!}
@@ -157,7 +185,8 @@
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 100%;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-content: start;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -180,11 +209,10 @@
     display: grid;
     place-items: center;
     padding: 0 16px 8px;
-    container-type: size;
   }
   .frame {
     position: relative;
-    width: min(100cqw, 100cqh * var(--ratio), 560px);
+    width: var(--frame-width);
     box-shadow: var(--print-shadow);
   }
   /* On a phone, edge to edge like a post in the Instagram feed, when the height allows. */
@@ -238,6 +266,12 @@
   @media (orientation: landscape) and (max-height: 500px) {
     .track {
       grid-template-rows: minmax(0, 1fr);
+    }
+    .stage {
+      container-type: size;
+    }
+    .frame {
+      width: min(100cqw, 100cqh * var(--ratio), 560px);
     }
     .page {
       grid-row: auto;
