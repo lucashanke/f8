@@ -4,7 +4,8 @@
   import { slideCanvas } from '../lib/flight';
   import { drawSlide } from '../lib/render/preview';
 
-  let { layout, label }: { layout: SlideLayout; label: string } = $props();
+  /** `flies`: photos fly in and out of it on pair, unpair and swap (not the contact sheet's copies). */
+  let { layout, label, flies = true }: { layout: SlideLayout; label: string; flies?: boolean } = $props();
 
   let canvas: HTMLCanvasElement;
   let cssWidth = $state(0);
@@ -38,7 +39,7 @@
   style:aspect-ratio="{layout.width} / {layout.height}"
 >
   <!-- Hidden while a photo flies off or onto it (lib/flight.ts): the paper behind shows. -->
-  <canvas bind:this={canvas} {@attach slideCanvas(() => layout)}></canvas>
+  <canvas bind:this={canvas} {@attach flies && slideCanvas(() => layout)}></canvas>
 </div>
 
 <style>

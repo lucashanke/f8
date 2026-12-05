@@ -7,7 +7,7 @@
   import { slidePhotos } from '../lib/layout/layout';
   import { arrivesByAir } from '../lib/flight';
   import { tick } from '../lib/haptics';
-  import { EASE_OUT, prefersReducedMotion, rowIn, rowMove, rowOut } from '../lib/motion';
+  import { EASE_OUT, prefersReducedMotion, recordStanding, rowIn, rowMove, rowOut } from '../lib/motion';
   import Icon from './Icon.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
 
@@ -21,12 +21,7 @@
 
   $effect.pre(() => {
     void store.slides;
-    untrack(() => {
-      before.clear();
-      for (const row of list?.querySelectorAll<HTMLElement>('li[data-id]') ?? []) {
-        before.set(row.dataset.id!, row.getBoundingClientRect());
-      }
-    });
+    untrack(() => recordStanding(list, before));
   });
 
   $effect(() => {

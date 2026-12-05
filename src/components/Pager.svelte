@@ -1,26 +1,28 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { store } from '../lib/app-store';
-  import { MAX_SLIDES } from '../lib/carousel';
-  import { slideNote, tooManyText, warningText } from '../lib/describe';
+  import { slideNote, tooManyText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
   import { tick } from '../lib/haptics';
   import { flyPhotos } from '../lib/flight';
-  import { prefersReducedMotion } from '../lib/motion';
+  import { prefersReducedMotion, recordStanding, rowIn, rowMove, rowOut } from '../lib/motion';
   import type { Photo, Placement, Slide, SlideLayout } from '../lib/layout/types';
   import Icon from './Icon.svelte';
   import CropHandle from './CropHandle.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
 
+  let pager: HTMLElement;
   let track: HTMLDivElement;
+  let sheet: HTMLDivElement;
   /** The slide's width in CSS px: as wide as the page, unless the height runs out first. */
   let frameWidth = $state(0);
 
   /*
-   * The slide row takes only the slide's height, so the notes sit right under it
-   * and spare height (a tall phone) collects above the dots rather than around
-   * the slide. That needs the slide's size before layout: measure what's left
-   * once the notes are placed, and fit the frame's ratio to it.
+   * The slide takes what the contact sheet's smallest prints leave it, and is
+   * usually limited by the screen's width first (every iPhone held upright):
+   * the height to spare then goes to the contact sheet, whose prints grow into it.
+   * That needs the slide's size before layout: measure what's left once the
+   * notes and the smallest sheet are placed, and fit the frame's ratio to it.
    */
   $effect(() => {
     const ratio = store.frame.width / store.frame.height;
@@ -28,15 +30,15 @@
     void store.slides[0]?.id;
     const fit = () => {
       const notes = track.querySelector<HTMLElement>('.info')?.offsetHeight ?? 0;
-      const style = getComputedStyle(track);
       const stagePad = 8;
       const sidePad = matchMedia('(max-width: 599px)').matches ? 0 : 32;
-      const height = track.clientHeight - parseFloat(style.paddingTop) - notes - stagePad;
+      const sheetMin = parseFloat(getComputedStyle(sheet).minHeight) || 0;
+      const height = pager.clientHeight - sheetMin - parseFloat(getComputedStyle(track).paddingTop) - notes - stagePad;
       frameWidth = Math.max(0, Math.min(track.clientWidth - sidePad, height * ratio, 560));
     };
     fit();
     const observer = new ResizeObserver(fit);
-    observer.observe(track);
+    observer.observe(pager);
     const notes = track.querySelector('.info');
     if (notes) observer.observe(notes);
     return () => observer.disconnect();
@@ -49,6 +51,47 @@
 
   // Open on the slide chosen elsewhere (e.g. "Preview" in the list); after that, scrolling drives `current`.
   $effect(() => go(untrack(() => store.current), 'instant'));
+
+  /** Where each print stood before the latest change, for rowOut to pin leaving prints. */
+  const before = new Map<string, DOMRect>();
+  $effect.pre(() => {
+    void store.slides;
+    untrack(() => recordStanding(sheet, before));
+  });
+
+  /** Where the index mark points: the top centre of the current print, in the sheet's own coordinates. */
+  let mark = $state<{ x: number; y: number } | null>(null);
+  /** The mark lands without a glide the first time, and glides from print to print after that. */
+  let markSettled = $state(false);
+
+  // Keep the slide on show in the middle of the contact sheet, when it runs wider than the
+  // screen, and the index mark over it. Both open already in place; after that they glide.
+  let sheetPlaced = false;
+  $effect(() => {
+    // By id: a print on its way out is still in the sheet, so counting would land one off.
+    const id = store.slides[store.current]?.id;
+    const exposure = sheet.querySelector<HTMLElement>(`.exposure[data-id="${id}"]`);
+    if (!exposure) return;
+    const left = exposure.offsetLeft - (sheet.clientWidth - exposure.offsetWidth) / 2;
+    sheet.scrollTo({ left, behavior: sheetPlaced && !prefersReducedMotion() ? 'smooth' : 'instant' });
+    sheetPlaced = true;
+
+    const print = exposure.querySelector<HTMLElement>('.print')!;
+    const place = () => {
+      mark = { x: exposure.offsetLeft + print.offsetLeft + print.offsetWidth / 2, y: exposure.offsetTop + print.offsetTop };
+    };
+    place();
+    // Prints grow and shrink with the sheet's height (a rotation, the notes changing).
+    const observer = new ResizeObserver(place);
+    observer.observe(print);
+    return () => observer.disconnect();
+  });
+
+  $effect(() => {
+    if (!mark || markSettled) return;
+    const frame = requestAnimationFrame(() => (markSettled = true));
+    return () => cancelAnimationFrame(frame);
+  });
 
   function onScroll() {
     const index = Math.round(track.scrollLeft / track.clientWidth);
@@ -107,9 +150,18 @@
     │ [ slide 1 ] [ slide 2 ] [ slide 3 ] │  1fr
     │  notes 1     notes 2     notes 3    │  auto (tallest)
     └────────────────────────────────────┘
-            • ● • •                          dots
+          ▼         contact sheet: every slide as a small print, the logo's
+       ▯  ▯  ▯  ▯   index mark over the one on show; it takes the spare height
+       1  2  3  4
 -->
-<section class="pager" aria-roledescription="carousel" aria-label="Carousel preview" style:--frame-width="{frameWidth}px">
+<section
+  class="pager"
+  aria-roledescription="carousel"
+  aria-label="Carousel preview"
+  bind:this={pager}
+  style:--frame-width="{frameWidth}px"
+  style:--ratio={store.frame.width / store.frame.height}
+>
   <div class="track" bind:this={track} onscroll={onScroll}>
     {#each store.slides as s, i (s.id)}
       {@const layout = store.layouts[i]!}
@@ -118,7 +170,6 @@
           <div
             class="frame"
             data-flight-root
-            style:--ratio={store.frame.width / store.frame.height}
             style:view-transition-name={i === store.current ? 'slide-hero' : undefined}
           >
             <!-- Only the slides in and beside view are drawn and get controls: each glass button is a blurred layer a swipe composites. -->
@@ -166,28 +217,45 @@
           {#if tooMany}
             <p class="warning">{tooMany}</p>
           {/if}
-
-          {#each layout.warnings as warning, w (w)}
-            <p class="warning">{warningText(warning, store.nameOf)}</p>
-          {/each}
         </div>
       </div>
     {/each}
   </div>
 
-  {#if store.slides.length <= MAX_SLIDES}
-    <div class="dots" role="tablist" aria-label="Slides">
-      {#each store.slides as _, i (i)}
-        <button
-          class="dot"
-          role="tab"
-          aria-selected={i === store.current}
-          aria-label="Slide {i + 1}"
-          onclick={() => go(i)}
-        ></button>
-      {/each}
-    </div>
-  {/if}
+  <div class="sheet" role="tablist" aria-label="Slides" bind:this={sheet}>
+    {#each store.slides as s, i (s.id)}
+      <!-- Prints come and go like the list's rows (a pair, an unpair, a removal), and the rest close up. -->
+      <button
+        class="exposure"
+        data-id={s.id}
+        animate:rowMove
+        in:rowIn
+        out:rowOut={{ before: before.get(s.id) }}
+        role="tab"
+        aria-selected={i === store.current}
+        aria-label="Slide {i + 1}"
+        onclick={() => go(i)}
+        {@attach tick}
+      >
+        <span class="print">
+          <SlideCanvas layout={store.layouts[i]!} label="Slide {i + 1}" flies={false} />
+        </span>
+        <span class="number tabular">{i + 1}</span>
+      </button>
+    {/each}
+    {#if mark}
+      <!-- The logo's index mark, pointing at the slide on show as it points at the 8. -->
+      <svg
+        class="index"
+        class:settled={markSettled}
+        viewBox="0 0 34 29.4"
+        aria-hidden="true"
+        style:translate="{mark.x}px {mark.y}px"
+      >
+        <path d="M0 0H34L17 29.4Z" />
+      </svg>
+    {/if}
+  </div>
 </section>
 
 <style>
@@ -201,8 +269,9 @@
     display: flex;
     flex-direction: column;
   }
+  /* As tall as the slide and its notes: the contact sheet below takes the rest. */
   .track {
-    flex: 1;
+    flex: none;
     min-height: 0;
     padding-top: 8px;
     display: grid;
@@ -244,39 +313,108 @@
       padding-inline: 0;
     }
   }
-  /* Up to 20 dots on one line: they narrow rather than wrap on a small phone. */
-  .dots {
-    flex: none;
-    display: flex;
-    justify-content: center;
-    padding: 0 16px 4px;
-  }
-  .dot {
-    flex: 0 1 20px;
-    min-width: 0;
-    min-height: 0;
-    height: 24px;
-    padding: 0;
-    border: none;
-    background: transparent;
+  /*
+   * The contact sheet: a print of every slide, as wide as the frame's ratio.
+   * It takes the height the slide leaves, its prints growing into it up to 48 px
+   * and sitting in the middle of whatever's left. It never asks for more than
+   * 52 px, so a 3:4 slide still fills a 393 pt iPhone Pro edge to edge; frame
+   * numbers join once there's room. Past the screen's width it scrolls, keeping
+   * the slide on show in the middle.
+   */
+  .sheet {
     position: relative;
+    flex: 1;
+    min-height: 52px;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: safe center;
+    gap: 6px;
+    padding: 2px 16px 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
   }
-  .dot::after {
-    content: '';
+  .sheet::-webkit-scrollbar {
+    display: none;
+  }
+  .exposure {
+    /* The print, less the room above it for the index mark. */
+    --print-height: clamp(30px, calc(100cqh - 13px), 48px);
+    position: relative;
+    flex: none;
+    min-width: var(--tap);
+    min-height: 0;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 13px 6px 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    /*
+     * The press scales with `scale`, leaving `transform` to Svelte, which pins a
+     * leaving print with it: a transition there would slide the pin into place.
+     */
+    transition: scale 160ms var(--ease-out);
+  }
+  .exposure:active {
+    transform: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .exposure:active {
+      scale: 0.97;
+    }
+  }
+  .print {
+    position: relative;
+    width: calc(var(--print-height) * var(--ratio));
+    border-radius: 2px;
+    box-shadow: var(--print-shadow);
+  }
+  .print :global(.slide) {
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  /*
+   * One mark for the whole sheet, so it can glide from print to print. Its
+   * origin is the tip, sat on the print's top centre; translate puts it there.
+   * A transition, not keyframes: a swipe through several slides retargets it.
+   */
+  .index {
     position: absolute;
-    inset: 9px auto;
-    left: 50%;
-    translate: -50% 0;
-    width: 6px;
-    border-radius: 50%;
-    background: var(--fill-strong);
-    transition: background-color 0.2s ease;
+    top: 0;
+    left: 0;
+    width: 12px;
+    height: 10.4px;
+    margin: -13px 0 0 -6px;
+    fill: var(--index);
+    pointer-events: none;
   }
-  .dot[aria-selected='true']::after {
-    background: var(--index);
+  @media (prefers-reduced-motion: no-preference) {
+    .index.settled {
+      transition: translate 240ms var(--ease-out);
+    }
   }
-  /* Never more than a third of the screen, so the slide always shows; scrolls inside if it must. */
-  /* Never more than a third of the screen, so the slide always shows; scrolls inside if it must. */
+  .number {
+    display: none;
+    font-size: 12px;
+    line-height: 14px;
+    color: var(--muted);
+  }
+  @container (min-height: 76px) {
+    .exposure {
+      --print-height: clamp(30px, calc(100cqh - 33px), 48px);
+    }
+    .number {
+      display: block;
+    }
+  }
+  .exposure[aria-selected='true'] .number {
+    color: var(--text);
+    font-weight: 600;
+  }
   .info {
     width: 100%;
     align-content: start;
@@ -288,7 +426,11 @@
   /* A phone on its side has no height to spare: the notes go beside the slide instead of under it. */
   @media (orientation: landscape) and (max-height: 500px) {
     .track {
+      flex: 1;
       grid-template-rows: minmax(0, 1fr);
+    }
+    .sheet {
+      flex: none;
     }
     .stage {
       container-type: size;

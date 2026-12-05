@@ -8,7 +8,6 @@ import {
   slideNumber,
   tooManyText,
   unreadableText,
-  warningText,
 } from '../src/lib/describe';
 import { makeFrame } from '../src/lib/layout/frame';
 import { layoutSlide, makePhoto } from '../src/lib/layout/layout';
@@ -39,21 +38,6 @@ describe('slideNote', () => {
     ['two portraits', pairOf(portrait('a'), portrait('b')), 'Side by side, with bands'],
   ])('%s', (_, slide, expected) => {
     expect(note(slide)).toBe(expected);
-  });
-});
-
-describe('warningText', () => {
-  const nameOf = (id: string) => `photo ${id}`;
-
-  it('names the photo and the crop it would need', () => {
-    expect(warningText({ kind: 'crop-too-large', photoId: 'a', lost: 0.266 }, nameOf)).toBe(
-      "photo a would lose 27% to a crop, so it's shown whole with bands instead.",
-    );
-  });
-
-  it('suggests pairing a single landscape and splitting side-by-side portraits', () => {
-    expect(warningText({ kind: 'single-landscape', photoId: 'a' }, nameOf)).toMatch(/Pair it with another landscape/);
-    expect(warningText({ kind: 'side-by-side', photoIds: ['a', 'b'] }, nameOf)).toMatch(/separate slides/);
   });
 });
 

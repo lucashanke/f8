@@ -1,7 +1,7 @@
 import { MAX_SLIDES, type PairError } from './carousel';
 import { isLandscape, pairKind } from './layout/layout';
 import { pyRound } from './layout/math';
-import type { LayoutWarning, Slide, SlideLayout } from './layout/types';
+import type { Slide, SlideLayout } from './layout/types';
 
 /** Python's `{:.0%}`. */
 export function percent(fraction: number): string {
@@ -14,17 +14,6 @@ export function slideNote(slide: Slide, layout: SlideLayout): string {
   if (slide.kind === 'pair') return pairKind(...slide.photos) === 'stacked' ? `Stacked pair${trimmed}` : 'Side by side, with bands';
   if (isLandscape(slide.photo)) return 'Landscape, with bands';
   return layout.warnings.length ? 'Portrait, with bands' : `Portrait${trimmed}`;
-}
-
-export function warningText(warning: LayoutWarning, nameOf: (photoId: string) => string): string {
-  switch (warning.kind) {
-    case 'single-landscape':
-      return 'This landscape has bands above and below. Pair it with another landscape to fill the frame.';
-    case 'crop-too-large':
-      return `${nameOf(warning.photoId)} would lose ${percent(warning.lost)} to a crop, so it's shown whole with bands instead.`;
-    case 'side-by-side':
-      return 'Two portraits side by side come out small. They may look better as separate slides.';
-  }
 }
 
 export function pairErrorText(reason: PairError): string {

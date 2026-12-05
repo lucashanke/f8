@@ -89,6 +89,17 @@ export function pinAt(node: HTMLElement, before: DOMRect): void {
   if (dx || dy) node.style.transform = `${node.style.transform} translate(${dx}px, ${dy}px)`.trimStart();
 }
 
+/**
+ * Note where each keyed child (`data-id`) of `parent` stands, just before a
+ * change, so rowOut can pin the ones that leave right there.
+ */
+export function recordStanding(parent: Element | undefined, rects: Map<string, DOMRect>): void {
+  rects.clear();
+  for (const child of parent?.querySelectorAll<HTMLElement>(':scope > [data-id]') ?? []) {
+    rects.set(child.dataset.id!, child.getBoundingClientRect());
+  }
+}
+
 /** Slide to the new slot; reduced motion jumps there. */
 export function rowMove(
   node: Element,

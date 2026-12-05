@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { quintOut } from 'svelte/easing';
 import css from '../src/app.css?raw';
-import { EASE_IN_OUT, EASE_OUT, MS, barIn, pinAt, prefersReducedMotion, rowIn, rowMove, rowOut, toastIn, toastOut } from '../src/lib/motion';
+import { EASE_IN_OUT, EASE_OUT, MS, barIn, pinAt, prefersReducedMotion, recordStanding, rowIn, rowMove, rowOut, toastIn, toastOut } from '../src/lib/motion';
 
 /** A 300 × 70 row at rest, as flip() measures it. */
 const node = { clientWidth: 300, clientHeight: 70, parentElement: null, style: {} } as unknown as HTMLElement;
@@ -201,6 +201,47 @@ describe('pinAt', () => {
     const row = { style: { position: '', transform: '' }, getBoundingClientRect: () => rect(0, 244) } as unknown as HTMLElement;
     pinAt(row, rect(0, 152));
     expect(row.style.transform).toBe('');
+  });
+});
+
+describe('recordStanding', () => {
+  function parentOf(children: { id: string; at: DOMRect }[]) {
+    const querySelectorAll = vi.fn(() =>
+      children.map(({ id, at }) => ({ dataset: { id }, getBoundingClientRect: () => at })),
+    );
+    return { parent: { querySelectorAll } as unknown as Element, querySelectorAll };
+  }
+
+  it('notes where each keyed child stands, by its id', () => {
+    const { parent } = parentOf([
+      { id: 'a', at: rect(0, 0) },
+      { id: 'b', at: rect(60, 0) },
+    ]);
+    const rects = new Map<string, DOMRect>();
+    recordStanding(parent, rects);
+    expect([...rects]).toEqual([
+      ['a', rect(0, 0)],
+      ['b', rect(60, 0)],
+    ]);
+  });
+
+  it('forgets children from before, which may since have left', () => {
+    const { parent } = parentOf([{ id: 'b', at: rect(60, 0) }]);
+    const rects = new Map([['gone', rect(0, 0)]]);
+    recordStanding(parent, rects);
+    expect([...rects.keys()]).toEqual(['b']);
+  });
+
+  it('looks only at direct children, not keyed things nested inside them', () => {
+    const { parent, querySelectorAll } = parentOf([]);
+    recordStanding(parent, new Map());
+    expect(querySelectorAll).toHaveBeenCalledWith(':scope > [data-id]');
+  });
+
+  it('records nothing before the parent exists', () => {
+    const rects = new Map([['a', rect(0, 0)]]);
+    recordStanding(undefined, rects);
+    expect(rects.size).toBe(0);
   });
 });
 
