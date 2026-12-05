@@ -3,11 +3,11 @@ import { MAX_BORDER } from '../src/lib/layout/frame';
 import { DEFAULT_SETTINGS, SHARPEN, parseSettings } from '../src/lib/settings';
 
 describe('defaults', () => {
-  it('match the brief: 3:4, 43 px (margin 0.04), warm off-white, standard sharpening', () => {
+  it('match the defaults: 3:4, 43 px (margin 0.04), warm off-white, standard sharpening', () => {
     expect(DEFAULT_SETTINGS).toEqual({ ratio: '3:4', border: 43, color: '#f6f3ec', sharpen: 'standard' });
   });
 
-  it('sharpening presets match ig_pad.py (radius, percent / 100, threshold)', () => {
+  it('sharpening presets match the original script (radius, percent / 100, threshold)', () => {
     expect(SHARPEN).toEqual({
       none: null,
       low: { radius: 0.6, amount: 0.4, threshold: 2 },

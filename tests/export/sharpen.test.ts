@@ -20,7 +20,7 @@ function rgbToRgba(rgb: Uint8Array, alpha = 255): Uint8ClampedArray {
 const rgbaToRgb = (rgba: Uint8ClampedArray) => Uint8Array.from(rgba.filter((_, i) => (i & 3) !== 3));
 
 describe('presets', () => {
-  it('match ig_pad.py SHARPEN exactly', () => {
+  it('match the original script SHARPEN presets exactly', () => {
     for (const [name, params] of Object.entries(golden.presets)) {
       const preset = SHARPEN[name as Sharpen];
       if (params === null) expect(preset).toBeNull();

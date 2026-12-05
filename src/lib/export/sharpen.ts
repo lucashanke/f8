@@ -1,6 +1,6 @@
 /**
  * Pillow's GaussianBlur and UnsharpMask, ported exactly (BoxBlur.c and
- * UnsharpMask.c), so a slide sharpens the same as in ig_pad.py.
+ * UnsharpMask.c), so a slide sharpens the same as in the original script.
  *
  * The Gaussian is approximated by three passes of an "extended" box blur
  * (Gwosdek et al. 2011): a box of whole pixels plus a fractional weight on

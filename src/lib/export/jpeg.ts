@@ -1,7 +1,7 @@
 /**
  * Just enough JPEG structure to tag canvas output as sRGB. Canvas encoders
  * write no colour profile, and Instagram (like most apps) treats untagged
- * files as sRGB anyway, but tagging makes it explicit, as ig_pad.py does.
+ * files as sRGB anyway, but tagging makes it explicit, as the original script did.
  *
  *   FFD8 SOI │ FFE0 APP0 JFIF │ FFE2 APP2 ICC_PROFILE (inserted) │ DQT SOF DHT … │ FFDA SOS + scan data … FFD9
  *

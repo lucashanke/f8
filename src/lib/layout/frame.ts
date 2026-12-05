@@ -7,12 +7,12 @@ export type Ratio = keyof typeof RATIOS;
 export const CANVAS_WIDTH = 1080;
 export const MAX_CROP = 0.15;
 
-/** ig_pad.py's --margin is a fraction of the width; the border is that, rounded to whole px. */
+/** The original script's --margin is a fraction of the width; the border is that, rounded to whole px. */
 export function borderFromMargin(margin: number): number {
   return pyRound(margin * CANVAS_WIDTH);
 }
 
-/** The brief's 0 to 0.06 margin range, in px: 0 to 65. */
+/** The 0 to 0.06 margin range, in px: 0 to 65. */
 export const MAX_BORDER = borderFromMargin(0.06);
 /** The script's default margin of 0.04: 43 px. */
 export const DEFAULT_BORDER = borderFromMargin(0.04);

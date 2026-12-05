@@ -3,7 +3,7 @@ import { DEFAULT_BORDER, RATIOS, isValidBorder, type Ratio } from './layout/fram
 
 export type Sharpen = 'none' | 'low' | 'standard' | 'high';
 
-/** Unsharp mask (radius px, amount, threshold), as ig_pad.py's SHARPEN presets. */
+/** Unsharp mask (radius px, amount, threshold), as the original script's SHARPEN presets. */
 export const SHARPEN: Record<Sharpen, UnsharpMask | null> = {
   none: null,
   low: { radius: 0.6, amount: 0.4, threshold: 2 },

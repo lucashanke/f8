@@ -20,7 +20,7 @@ describe('borderFromMargin', () => {
     expect(borderFromMargin(margin)).toBe(border);
   });
 
-  it('gives the brief’s default and maximum', () => {
+  it('gives the default and maximum', () => {
     expect(DEFAULT_BORDER).toBe(43);
     expect(MAX_BORDER).toBe(65);
   });

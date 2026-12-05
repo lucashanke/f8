@@ -2,7 +2,7 @@ import type { Anchor, Rect } from './types';
 
 /**
  * Python's round(): ties go to the even integer (round(40.5) == 40).
- * Math.round sends ties up, which would shift pixels against ig_pad.py.
+ * Math.round sends ties up, which would shift pixels against the original script.
  */
 export function pyRound(x: number): number {
   const floor = Math.floor(x);

@@ -6,7 +6,7 @@ import { readJpeg, withIccProfile } from './jpeg';
 import type { UnsharpMask } from './sharpen';
 import { SRGB_ICC } from './srgb-icc';
 
-/** As ig_pad.py. A 1080 px slide comes out around 0.5 to 1.5 MB. */
+/** As the original script. A 1080 px slide comes out around 0.5 to 1.5 MB. */
 export const JPEG_QUALITY = 0.95;
 /** Instagram's documented per-photo limit. */
 export const MAX_FILE_BYTES = 8_000_000;

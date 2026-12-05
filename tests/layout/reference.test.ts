@@ -3,7 +3,7 @@ import { makeFrame } from '../../src/lib/layout/frame';
 import { layoutSlide, makePhoto as photo } from '../../src/lib/layout/layout';
 import { landscape, portrait } from '../factories';
 
-// The reference numbers from BRIEF.md (4:5 pair corrected per PLAN.md).
+// The reference numbers agreed for the app (see PLAN.md).
 
 
 describe('3:4 frame with a 43 px border (margin 0.04)', () => {
@@ -95,7 +95,7 @@ describe('4:5 frame with a 43 px border (margin 0.04)', () => {
     expect(frame).toMatchObject({ width: 1080, height: 1350, border: 43, window: { x: 43, y: 43, width: 994, height: 1264 } });
   });
 
-  it('crops a stacked 3:2 pair ~8% to fill 994x610 and 994x611 slots (follows ig_pad.py, not the brief)', () => {
+  it('crops a stacked 3:2 pair ~8% to fill 994x610 and 994x611 slots (as the original script)', () => {
     const layout = layoutSlide({ kind: 'pair', photos: [landscape('a'), landscape('b')] }, frame);
     expect(layout.placements.map((p) => p.dest)).toEqual([
       { x: 43, y: 43, width: 994, height: 610 },
