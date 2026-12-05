@@ -15,7 +15,7 @@ const brandHtml = (): Plugin => ({
 });
 
 export default defineConfig({
-  base: '/f8/',
+  base: '/',
   plugins: [
     svelte(),
     brandHtml(),

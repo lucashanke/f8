@@ -5,7 +5,7 @@ as one series. Pick photos, arrange them into a carousel (singles or stacked
 pairs), check the preview, then share the finished slides straight
 to Instagram.
 
-**Open it: <https://lucashanke.github.io/f8/>**
+**Open it: <https://f8.luc4s.xyz/>**
 
 Everything runs on your phone. Photos never leave the device, nothing is
 uploaded, and after the first visit the app works offline.
@@ -72,11 +72,11 @@ Needs Node 22.12 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/f8/
+npm run dev        # http://localhost:5173/
 npm test           # unit, property and golden tests
 npm run check      # type check
 npm run build      # production build in dist/
-npm run preview    # serve the build, with the service worker: http://localhost:4173/f8/
+npm run preview    # serve the build, with the service worker: http://localhost:4173/
 ```
 
 To try it on a phone during development, run `npm run dev -- --host` and open
