@@ -40,20 +40,6 @@
     });
   }
 
-  /**
-   * The bottom-right corner of the photos, as insets from the slide's edges, so the
-   * buttons sit on a photo even when a banded pair leaves wide border below it.
-   */
-  function photoCorner(layout: SlideLayout | undefined): { right: string; bottom: string } {
-    if (!layout || layout.placements.length === 0) return { right: '0%', bottom: '0%' };
-    const right = Math.max(...layout.placements.map((p) => p.dest.x + p.dest.width));
-    const bottom = Math.max(...layout.placements.map((p) => p.dest.y + p.dest.height));
-    return {
-      right: `${((layout.width - right) / layout.width) * 100}%`,
-      bottom: `${((layout.height - bottom) / layout.height) * 100}%`,
-    };
-  }
-
   function anchorLabel(slide: Slide, photoId: string): string {
     if (slide.kind !== 'pair') return 'Crop';
     return slide.photos[0].id === photoId ? 'Top photo' : 'Bottom photo';
@@ -77,14 +63,11 @@
   <div class="track" bind:this={track} onscroll={onScroll}>
     {#each store.slides as s, i (s.id)}
       {@const layout = store.layouts[i]!}
-      {@const corner = photoCorner(layout)}
       <div class="page" aria-roledescription="slide" aria-label="{i + 1} of {store.slides.length}">
         <div class="stage">
           <div
             class="frame"
             style:--ratio={store.frame.width / store.frame.height}
-            style:--photo-right={corner.right}
-            style:--photo-bottom={corner.bottom}
           >
             {#if Math.abs(i - store.current) <= 1}
               <SlideCanvas {layout} label="Slide {i + 1}" />
@@ -270,9 +253,9 @@
   }
   .photo-actions {
     position: absolute;
-    /* Inside the corner of the photos, wherever the layout put them. */
-    bottom: calc(var(--photo-bottom) + 8px);
-    right: calc(var(--photo-right) + 8px);
+    /* In the slide's corner, the same place on every slide, wherever the photos sit. */
+    bottom: 12px;
+    right: 12px;
     display: flex;
     gap: 8px;
   }
