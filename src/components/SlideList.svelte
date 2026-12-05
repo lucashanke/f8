@@ -5,6 +5,7 @@
   import { slideCount, slideNote, slideNumber, tooManyText } from '../lib/describe';
   import { REORDER_EDGES, dropZone } from '../lib/drag';
   import { slidePhotos } from '../lib/layout/layout';
+  import { tick } from '../lib/haptics';
   import { EASE_OUT, prefersReducedMotion, rowIn, rowMove, rowOut } from '../lib/motion';
   import Icon from './Icon.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
@@ -80,6 +81,15 @@
     };
   });
 
+  /** A photo's first thumbnail comes up out of the paper, like a print in the developer tray; only once. */
+  function develop(photos: readonly { id: string }[]) {
+    return (thumb: HTMLElement) => {
+      if (!photos.some((p) => store.fresh.delete(p.id))) return;
+      thumb.classList.add('develop');
+      thumb.addEventListener('animationend', () => thumb.classList.remove('develop'), { once: true });
+    };
+  }
+
   let selected = $derived(new Set(store.selection));
   let tooMany = $derived(tooManyText(store.slides.length));
 </script>
@@ -104,8 +114,13 @@
       <button class="handle ghost icon-button" aria-label="Drag to reorder slide {i + 1}">
         <Icon name="grip" />
       </button>
-      <button class="main" aria-pressed={isSelected} onclick={() => store.toggleSelected(slide.id)}>
-        <span class="thumb"><SlideCanvas {layout} label="Slide {i + 1}" /></span>
+      <button class="main" aria-pressed={isSelected} onclick={() => store.toggleSelected(slide.id)} {@attach tick}>
+        <span
+          class="thumb"
+          style:background={store.settings.color}
+          style:view-transition-name={i === store.current ? 'slide-hero' : undefined}
+          {@attach develop(slidePhotos(slide))}
+        ><SlideCanvas {layout} label="Slide {i + 1}" /></span>
         <span class="text">
           <span class="title">
             <span class="number tabular">{slideNumber(i)}</span>
@@ -205,6 +220,7 @@
   }
   /* The row is the surface (its background, its hover, its press); this button only fills it. */
   .main {
+    position: relative;
     border: none;
     border-radius: 0;
     background: none;
@@ -235,6 +251,18 @@
     border-radius: 2px;
     overflow: hidden;
     box-shadow: var(--print-shadow);
+  }
+  .thumb:global(.develop) :global(canvas) {
+    animation: develop 1100ms ease-out backwards;
+  }
+  @keyframes develop {
+    from {
+      opacity: 0;
+      filter: saturate(0) contrast(0.5) brightness(1.2);
+    }
+    40% {
+      opacity: 1;
+    }
   }
   .text {
     flex: 1;

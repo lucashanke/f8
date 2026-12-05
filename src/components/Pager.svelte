@@ -4,6 +4,7 @@
   import { MAX_SLIDES } from '../lib/carousel';
   import { slideNote, tooManyText, warningText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
+  import { tick } from '../lib/haptics';
   import { prefersReducedMotion } from '../lib/motion';
   import type { Photo, Placement, Slide, SlideLayout } from '../lib/layout/types';
   import Icon from './Icon.svelte';
@@ -68,6 +69,20 @@
     });
   }
 
+  /** A crop being dragged or gliding to its stop: drawn live, before the store hears of it. */
+  let live = $state<{ photoId: string; y: number } | null>(null);
+
+  function shown(layout: SlideLayout): SlideLayout {
+    const l = live;
+    if (!l || !layout.placements.some((p) => p.photoId === l.photoId)) return layout;
+    return {
+      ...layout,
+      placements: layout.placements.map((p) =>
+        p.photoId === l.photoId ? { ...p, source: { ...p.source, y: Math.round(l.y) } } : p,
+      ),
+    };
+  }
+
   /** A pair laid out left and right rather than one above the other. */
   function sideBySide(layout: SlideLayout): boolean {
     const [a, b] = layout.placements;
@@ -102,9 +117,10 @@
           <div
             class="frame"
             style:--ratio={store.frame.width / store.frame.height}
+            style:view-transition-name={i === store.current ? 'slide-hero' : undefined}
           >
             {#if Math.abs(i - store.current) <= 1}
-              <SlideCanvas {layout} label="Slide {i + 1}" />
+              <SlideCanvas layout={shown(layout)} label="Slide {i + 1}" />
             {:else}
               <div class="placeholder" style:aspect-ratio="{store.frame.width} / {store.frame.height}"></div>
             {/if}
@@ -115,19 +131,23 @@
                 dest={placement.dest}
                 slideWidth={layout.width}
                 slideHeight={layout.height}
+                sourceY={placement.source.y}
+                sourceHeight={placement.source.height}
+                travel={photo.height - placement.source.height}
                 label={anchorLabel(s, photo.id)}
+                onlive={(y) => (live = y === null ? null : { photoId: photo.id, y })}
               />
             {/each}
             <div class="photo-actions">
               {#if s.kind === 'pair'}
-                <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)}>
+                <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)} {@attach tick}>
                   <Icon name={sideBySide(layout) ? 'swap-sideways' : 'swap'} />
                 </button>
-                <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)}>
+                <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)} {@attach tick}>
                   <Icon name={sideBySide(layout) ? 'unpair-sideways' : 'unpair'} />
                 </button>
               {/if}
-              <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])}>
+              <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])} {@attach tick}>
                 <Icon name="trash" />
               </button>
             </div>

@@ -180,9 +180,40 @@ describe('remove', () => {
     const preview = store.previewsOf(photoId)[0]!;
     store.remove([a!.id, b!.id]);
     expect(names(store)).toEqual(['c']);
+    expect(store.removed?.text).toBe('2 slides removed');
+    // Kept until the removal can no longer be undone.
+    expect(preview.release).not.toHaveBeenCalled();
+    store.commitRemove();
+    expect(store.removed).toBeNull();
     expect(preview.release).toHaveBeenCalled();
     expect(store.previewsOf(photoId)).toEqual([]);
     expect(store.nameOf(photoId)).toBe('Photo');
+  });
+
+  it('undoes a removal, putting each slide back in its place', async () => {
+    const store = await storeWith(L('a'), L('b'), L('c'), L('d'));
+    const [a, , c] = store.slides;
+    const photoId = a!.kind === 'single' ? a!.photo.id : '';
+    const preview = store.previewsOf(photoId)[0]!;
+    store.remove([a!.id, c!.id]);
+    expect(names(store)).toEqual(['b', 'd']);
+    store.undoRemove();
+    expect(names(store)).toEqual(['a', 'b', 'c', 'd']);
+    expect(store.removed).toBeNull();
+    expect(preview.release).not.toHaveBeenCalled();
+    expect(store.nameOf(photoId)).toMatch(/^a_/);
+  });
+
+  it('makes the previous removal final when another one starts', async () => {
+    const store = await storeWith(L('a'), L('b'), L('c'));
+    const [a, b] = store.slides;
+    const preview = store.previewsOf(a!.kind === 'single' ? a!.photo.id : '')[0]!;
+    store.remove([a!.id]);
+    store.remove([b!.id]);
+    expect(preview.release).toHaveBeenCalled();
+    expect(store.removed?.text).toBe('Slide removed');
+    store.undoRemove();
+    expect(names(store)).toEqual(['b', 'c']);
   });
 
   it('keeps the preview position inside the carousel', async () => {

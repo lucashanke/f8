@@ -173,8 +173,10 @@ button.danger {
   color: var(--muted);
   /* One weight for both states: a bolder selected label would widen and nudge its neighbours. */
   font-weight: 600;
-  /* The pill lands with the view it selects, which swaps instantly. */
-  transition: transform 160ms var(--ease-out);
+  /* The label lights up as the sliding pill (Segmented.svelte) arrives under it. */
+  transition:
+    transform 160ms var(--ease-out),
+    color 240ms ease;
 }
 
 .segmented button[aria-pressed='true'] {
@@ -310,4 +312,51 @@ button.danger {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* lib/haptics.ts: an invisible native switch over a control, for iPhone's tap tick. */
+.haptic-switch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  border-radius: inherit;
+  cursor: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:disabled > .haptic-switch {
+  pointer-events: none;
+}
+
+/*
+ * Slides ↔ Preview (lib/motion.ts viewTransition): the slide you were on morphs
+ * between its thumbnail and the full preview; the bars stay put; the rest crossfades.
+ */
+::view-transition-group(slide-hero) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-drawer);
+}
+/* Same ratio at both ends, so each picture just scales with its box while they crossfade. */
+::view-transition-old(slide-hero),
+::view-transition-new(slide-hero) {
+  height: 100%;
+}
+::view-transition-old(root) {
+  animation: 160ms ease-out both vt-fade-out;
+}
+::view-transition-new(root) {
+  animation: 280ms ease-out 60ms both vt-fade-in;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
 }

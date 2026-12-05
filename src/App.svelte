@@ -7,9 +7,11 @@
   import SelectionBar from './components/SelectionBar.svelte';
   import SettingsSheet from './components/SettingsSheet.svelte';
   import SlideList from './components/SlideList.svelte';
+  import StartPrints from './components/StartPrints.svelte';
   import { store } from './lib/app-store';
   import { MAX_SLIDES } from './lib/carousel';
-  import { barIn, toastIn, toastOut } from './lib/motion';
+  import { tick } from './lib/haptics';
+  import { barIn, toastIn, toastOut, viewTransition } from './lib/motion';
   import type { View } from './lib/store.svelte';
 
   const VIEWS = [
@@ -26,10 +28,17 @@
   let hidden = $state(document.hidden);
 
   $effect(() => {
-    if (!store.notice || toastHeld || hidden) return;
-    const timer = setTimeout(() => (store.notice = null), 6000);
+    if (!(store.notice || store.removed) || toastHeld || hidden) return;
+    const timer = setTimeout(() => dismissToast(), 6000);
     return () => clearTimeout(timer);
   });
+
+  /** A notice just goes; a removal becomes final, and its photos are let go. */
+  function dismissToast() {
+    toastHeld = false;
+    if (store.notice) store.notice = null;
+    else store.commitRemove();
+  }
 
   /**
    * iOS anchors its Photo Library / Take Photo / Choose Files menu to the file
@@ -96,20 +105,13 @@
   <main>
     {#if empty}
       <section class="empty">
-        <div
-          class="print"
-          aria-hidden="true"
-          style:aspect-ratio="{store.frame.width} / {store.frame.height}"
-          style:background={store.settings.color}
-          style:--inset-x="{(store.frame.border / store.frame.width) * 100}%"
-          style:--inset-y="{(store.frame.border / store.frame.height) * 100}%"
-        ></div>
-        <h2>Start a carousel</h2>
+        <StartPrints />
+        <h2>Every photo, the same frame</h2>
         <p class="muted">
-          Pick photos from your camera roll. Each becomes a slide with the same border, and they never leave this
-          device.
+          Pick photos from your camera roll. Each becomes a slide with the same border, ready for an Instagram
+          carousel, and they never leave this device.
         </p>
-        <button class="glass primary pill" onclick={pick} disabled={!!store.adding}>
+        <button class="glass primary pill" onclick={pick} disabled={!!store.adding} {@attach tick}>
           <Icon name="plus" size={20} />
           Add photos
         </button>
@@ -130,9 +132,9 @@
         </div>
       {:else}
         <div class="views" in:barIn>
-          <Segmented options={VIEWS} value={store.view} label="View" onselect={(view) => (store.view = view)} />
+          <Segmented options={VIEWS} value={store.view} label="View" onselect={(view) => viewTransition(() => (store.view = view))} />
         </div>
-        <button class="glass primary add" aria-label="Add photos" onclick={pick} disabled={!!store.adding} in:barIn>
+        <button class="glass primary add" aria-label="Add photos" onclick={pick} disabled={!!store.adding} in:barIn {@attach tick}>
           <Icon name="plus" size={24} />
         </button>
       {/if}
@@ -141,7 +143,7 @@
 </div>
 
 <div class="toast-region" role="status">
-  {#if store.notice}
+  {#if store.notice || store.removed}
     <div
       class="toast glass"
       role="group"
@@ -153,15 +155,20 @@
       onfocusin={() => (toastHeld = true)}
       onfocusout={() => (toastHeld = false)}
     >
-      <span>{store.notice}</span>
-      <button
-        class="ghost icon-button"
-        aria-label="Dismiss"
-        onclick={() => {
-          toastHeld = false;
-          store.notice = null;
-        }}
-      >
+      <span>{store.notice ?? store.removed?.text}</span>
+      {#if !store.notice && store.removed}
+        <button
+          class="ghost undo"
+          onclick={() => {
+            toastHeld = false;
+            store.undoRemove();
+          }}
+          {@attach tick}
+        >
+          Undo
+        </button>
+      {/if}
+      <button class="ghost icon-button" aria-label="Dismiss" onclick={dismissToast}>
         <Icon name="close" size={18} />
       </button>
     </div>
@@ -184,6 +191,7 @@
     margin: 0 auto;
   }
   .top {
+    view-transition-name: top-bar;
     position: sticky;
     top: 0;
     z-index: 2;
@@ -239,19 +247,29 @@
     text-align: center;
     padding: 14dvh 32px 0;
   }
-  /* A blank print in the current frame settings: the empty state shows what the app does. */
-  .print {
-    position: relative;
-    width: 112px;
-    margin-bottom: 16px;
-    box-shadow: var(--print-shadow);
-    transition: background-color 0.2s ease;
-  }
-  .print::after {
-    content: '';
-    position: absolute;
-    inset: var(--inset-y) var(--inset-x);
-    background: linear-gradient(160deg, #c9c6bd, #8f8b82);
+  /* The words follow the prints onto the table. */
+  @media (prefers-reduced-motion: no-preference) {
+    .empty > :not(:global(.stack)) {
+      animation: rise 520ms var(--ease-out) backwards;
+    }
+    .empty > h2 {
+      animation-delay: 380ms;
+    }
+    .empty > p {
+      animation-delay: 440ms;
+    }
+    .empty > button {
+      animation-delay: 500ms;
+    }
+    .empty > .drop-hint {
+      animation-delay: 540ms;
+    }
+    @keyframes rise {
+      from {
+        opacity: 0;
+        translate: 0 8px;
+      }
+    }
   }
   .empty h2 {
     margin: 0;
@@ -286,6 +304,7 @@
   }
   /* Floats over the content, which scrolls underneath; only the controls take taps. */
   .bottom {
+    view-transition-name: bottom-bar;
     position: sticky;
     bottom: 0;
     display: flex;
@@ -311,6 +330,7 @@
     min-width: 0;
   }
   .views :global(.segmented) {
+    --pad: 5px;
     height: 56px;
     padding: 5px;
   }
@@ -350,6 +370,11 @@
   .toast button {
     flex: none;
     color: inherit;
+  }
+  .toast .undo {
+    position: relative;
+    padding: 0 14px;
+    font-weight: 600;
   }
   .drop {
     position: fixed;

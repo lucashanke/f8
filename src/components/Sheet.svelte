@@ -33,6 +33,69 @@
     }, 230);
   }
 
+  /*
+   * Phones: pull the sheet down to dismiss it, like an iOS sheet. It follows
+   * the finger (only once its content is scrolled to the top, and never from a
+   * control such as the border slider); let go past a third of its height, or
+   * with a downward flick, and it slides away, otherwise it springs back.
+   */
+  let panel: HTMLDivElement;
+  const SWIPE = '(max-width: 599px)';
+  /** Downward speed, px/ms, that dismisses however short the pull. */
+  const FLICK = 0.5;
+
+  $effect(() => {
+    let pull: { startY: number; dy: number; last: { t: number; y: number }; velocity: number } | null = null;
+
+    function ontouchstart(event: TouchEvent) {
+      const touch = event.touches[0];
+      const target = event.target as Element;
+      if (event.touches.length !== 1 || !touch || !matchMedia(SWIPE).matches) return;
+      if (target.closest('input, select, textarea')) return;
+      pull = { startY: touch.clientY, dy: 0, last: { t: event.timeStamp, y: touch.clientY }, velocity: 0 };
+    }
+
+    function ontouchmove(event: TouchEvent) {
+      const touch = event.touches[0];
+      if (!pull || !touch) return;
+      const dy = touch.clientY - pull.startY;
+      // Scrolling the content (or pulling up) is the content's; a pull from the top is the sheet's.
+      if (pull.dy === 0 && (dy <= 0 || panel.scrollTop > 0)) {
+        if (Math.abs(dy) > 4) pull = null;
+        return;
+      }
+      event.preventDefault();
+      const dt = event.timeStamp - pull.last.t;
+      if (dt > 0) pull.velocity = (touch.clientY - pull.last.y) / dt;
+      pull.last = { t: event.timeStamp, y: touch.clientY };
+      pull.dy = Math.max(0, dy);
+      dialog.style.transition = 'none';
+      dialog.style.translate = `0 ${pull.dy}px`;
+    }
+
+    function ontouchend() {
+      if (!pull) return;
+      const { dy, velocity } = pull;
+      pull = null;
+      if (dy === 0) return;
+      // Hand back to the CSS transitions, which carry on from where the finger left the sheet.
+      dialog.style.transition = '';
+      dialog.style.translate = '';
+      if (dy > dialog.offsetHeight / 3 || velocity > FLICK) close();
+    }
+
+    panel.addEventListener('touchstart', ontouchstart, { passive: true });
+    panel.addEventListener('touchmove', ontouchmove, { passive: false });
+    panel.addEventListener('touchend', ontouchend);
+    panel.addEventListener('touchcancel', ontouchend);
+    return () => {
+      panel.removeEventListener('touchstart', ontouchstart);
+      panel.removeEventListener('touchmove', ontouchmove);
+      panel.removeEventListener('touchend', ontouchend);
+      panel.removeEventListener('touchcancel', ontouchend);
+    };
+  });
+
   /** Escape: animate out like any other dismissal. */
   function oncancel(event: Event) {
     event.preventDefault();
@@ -54,7 +117,8 @@
     Focus the panel instead: Tab still goes to the first control.
   -->
   <!-- svelte-ignore a11y_autofocus -->
-  <div class="sheet glass" tabindex="-1" autofocus>
+  <div class="sheet glass" tabindex="-1" autofocus bind:this={panel}>
+    <span class="grabber" aria-hidden="true"></span>
     <header>
       <h2 {id}>{title}</h2>
       {@render action()}
@@ -84,6 +148,21 @@
   }
   dialog::backdrop {
     background: rgb(0 0 0 / 0.25);
+  }
+  /* A phone sheet shows it can be pulled down. */
+  .grabber {
+    display: none;
+  }
+  @media (max-width: 599px) {
+    .grabber {
+      display: block;
+      justify-self: center;
+      width: 36px;
+      height: 5px;
+      margin: -8px 0 -12px;
+      border-radius: 999px;
+      background: var(--fill-strong);
+    }
   }
   /*
    * Phones: slide up from the bottom edge, and back down on close.

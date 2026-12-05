@@ -25,6 +25,8 @@ const NO_PREVIEWS: StoredPreview[] = [];
 export class Store {
   settings = $state<Settings>({ ...DEFAULT_SETTINGS });
   slides = $state.raw<CarouselSlide[]>([]);
+  /** Photos just picked whose thumbnail hasn't been shown yet, so it can develop in once. Not reactive. */
+  readonly fresh = new Set<string>();
   /** Selected slide ids, in tap order. */
   selection = $state.raw<string[]>([]);
   view = $state<View>('slides');
@@ -32,6 +34,11 @@ export class Store {
   current = $state(0);
   adding = $state<{ done: number; total: number } | null>(null);
   notice = $state<string | null>(null);
+  /**
+   * The latest removal, undoable while its toast shows. Its photos' files and
+   * previews are kept until then: commitRemove lets them go.
+   */
+  removed = $state.raw<{ text: string; slides: { index: number; slide: CarouselSlide }[] } | null>(null);
 
   frame = $derived(makeFrame({ ratio: this.settings.ratio, border: this.settings.border }));
   indexById = $derived(new Map(this.slides.map((s, i) => [s.id, i])));
@@ -101,6 +108,7 @@ export class Store {
       try {
         const { photo, previews } = await this.#decode(file, crypto.randomUUID());
         this.#assets.set(photo.id, { name: baseName(file.name), file, previews });
+        this.fresh.add(photo.id);
         this.slides = carousel.addPhotos(this.slides, [photo]);
       } catch {
         failed.push(file.name);
@@ -162,13 +170,32 @@ export class Store {
 
   remove(ids: Iterable<string>): void {
     const doomed = new Set(ids);
-    for (const photo of this.slides.filter((s) => doomed.has(s.id)).flatMap(slidePhotos)) {
-      for (const preview of this.previewsOf(photo.id)) preview.release();
-      this.#assets.delete(photo.id);
-    }
+    const slides = this.slides.flatMap((slide, index) => (doomed.has(slide.id) ? [{ index, slide }] : []));
+    if (!slides.length) return;
+    this.commitRemove();
+    this.removed = { text: slides.length === 1 ? 'Slide removed' : `${slides.length} slides removed`, slides };
     this.slides = carousel.remove(this.slides, doomed);
     this.selection = [];
     this.current = Math.min(this.current, Math.max(0, this.slides.length - 1));
+  }
+
+  /** Put the removed slides back where they stood (or at the end, if the carousel has since shrunk). */
+  undoRemove(): void {
+    if (!this.removed) return;
+    const slides = [...this.slides];
+    for (const { index, slide } of this.removed.slides) slides.splice(Math.min(index, slides.length), 0, slide);
+    this.slides = slides;
+    this.removed = null;
+  }
+
+  /** Make the latest removal final: release its photos' previews and files. */
+  commitRemove(): void {
+    for (const photo of this.removed?.slides.flatMap(({ slide }) => slidePhotos(slide)) ?? []) {
+      for (const preview of this.previewsOf(photo.id)) preview.release();
+      this.#assets.delete(photo.id);
+      this.fresh.delete(photo.id);
+    }
+    this.removed = null;
   }
 
   setAnchor(photoId: string, anchor: Anchor): void {

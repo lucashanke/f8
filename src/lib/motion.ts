@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { flip } from 'svelte/animate';
 import { quintOut } from 'svelte/easing';
 import type { AnimationConfig } from 'svelte/animate';
@@ -89,4 +90,20 @@ export function rowMove(
   { instant = false, reduced = prefersReducedMotion() }: Params = {},
 ): AnimationConfig {
   return flip(node, rects, { duration: instant || reduced ? 0 : MS.rowMove, easing: quintOut });
+}
+
+/**
+ * Run a view change as a View Transition, so whatever carries a matching
+ * view-transition-name (the slide you were on) morphs from its old place to its
+ * new one and the rest crossfades. Reduced motion, or a browser without it, just switches.
+ */
+export function viewTransition(update: () => void): void {
+  if (typeof document.startViewTransition !== 'function' || prefersReducedMotion()) {
+    update();
+    return;
+  }
+  document.startViewTransition(() => {
+    update();
+    flushSync();
+  });
 }

@@ -1,6 +1,15 @@
 <script lang="ts">
   import { store } from '../lib/app-store';
+  import { flushSync } from 'svelte';
+  import { viewTransition } from '../lib/motion';
   import Icon from './Icon.svelte';
+
+  /** Mark the row as the one shown first, so the transition morphs it (not the last slide previewed). */
+  function preview(index: number) {
+    store.current = index;
+    flushSync();
+    viewTransition(() => store.openPreview(index));
+  }
 
   let indices = $derived(store.selectedIndices);
   let index = $derived(indices.length === 1 ? indices[0] : undefined);
@@ -16,7 +25,7 @@
     <button class="primary" onclick={() => store.pairSelected()}>Pair</button>
   {/if}
   {#if index !== undefined && slide}
-    <button class="ghost preview" onclick={() => store.openPreview(index)}>
+    <button class="ghost preview" onclick={() => preview(index)}>
       <Icon name="eye" />
       <span class="preview-label">Preview</span>
     </button>
