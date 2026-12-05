@@ -5,7 +5,7 @@
   import { slideNote, tooManyText, warningText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
   import { prefersReducedMotion } from '../lib/motion';
-  import type { Anchor, SlideLayout } from '../lib/layout/types';
+  import type { Anchor, Photo, Slide, SlideLayout } from '../lib/layout/types';
   import Icon from './Icon.svelte';
   import Segmented from './Segmented.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
@@ -36,19 +36,15 @@
     if (event.key === 'ArrowLeft') go(Math.max(store.current - 1, 0), 'instant');
   }
 
-  let slide = $derived(store.slides[store.current]);
   let tooMany = $derived(tooManyText(store.slides.length));
-  let layout = $derived(store.layouts[store.current]);
 
   /** Photos whose height is being cropped, so the anchor decides what's kept. */
-  let anchorable = $derived(
-    slide && layout
-      ? slidePhotos(slide).filter((p) => {
-          const placement = layout.placements.find((pl) => pl.photoId === p.id);
-          return placement !== undefined && placement.source.height < p.height;
-        })
-      : [],
-  );
+  function anchorable(slide: Slide, layout: SlideLayout): Photo[] {
+    return slidePhotos(slide).filter((p) => {
+      const placement = layout.placements.find((pl) => pl.photoId === p.id);
+      return placement !== undefined && placement.source.height < p.height;
+    });
+  }
 
   /**
    * The bottom-right corner of the photos, as insets from the slide's edges, so the
@@ -64,43 +60,85 @@
     };
   }
 
-  function anchorLabel(photoId: string): string {
-    if (slide?.kind !== 'pair') return 'Keep when cropping';
+  function anchorLabel(slide: Slide, photoId: string): string {
+    if (slide.kind !== 'pair') return 'Keep when cropping';
     return slide.photos[0].id === photoId ? 'Top photo' : 'Bottom photo';
   }
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
+<!--
+  Each page holds its slide and its notes, and swipes as one. The pages share
+  their rows (subgrid), so the notes row is as tall as the tallest page's notes:
+  every slide is the same size, and nothing resizes while a swipe is under way.
+
+    ┌ track ─────────────────────────────┐
+    │ [ slide 1 ] [ slide 2 ] [ slide 3 ] │  1fr
+    │  notes 1     notes 2     notes 3    │  auto (tallest)
+    └────────────────────────────────────┘
+            • ● • •                          dots
+-->
 <section class="pager" aria-roledescription="carousel" aria-label="Carousel preview">
   <div class="track" bind:this={track} onscroll={onScroll}>
     {#each store.slides as s, i (s.id)}
-      {@const corner = photoCorner(store.layouts[i])}
+      {@const layout = store.layouts[i]!}
+      {@const corner = photoCorner(layout)}
       <div class="page" aria-roledescription="slide" aria-label="{i + 1} of {store.slides.length}">
-        <div
-          class="frame"
-          style:--ratio={store.frame.width / store.frame.height}
-          style:--photo-right={corner.right}
-          style:--photo-bottom={corner.bottom}
-        >
-          {#if Math.abs(i - store.current) <= 1}
-            <SlideCanvas layout={store.layouts[i]!} label="Slide {i + 1}" />
-          {:else}
-            <div class="placeholder" style:aspect-ratio="{store.frame.width} / {store.frame.height}"></div>
-          {/if}
-          <div class="photo-actions">
-            {#if s.kind === 'pair'}
-              <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)}>
-                <Icon name="swap" />
-              </button>
-              <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)}>
-                <Icon name="unpair" />
-              </button>
+        <div class="stage">
+          <div
+            class="frame"
+            style:--ratio={store.frame.width / store.frame.height}
+            style:--photo-right={corner.right}
+            style:--photo-bottom={corner.bottom}
+          >
+            {#if Math.abs(i - store.current) <= 1}
+              <SlideCanvas {layout} label="Slide {i + 1}" />
+            {:else}
+              <div class="placeholder" style:aspect-ratio="{store.frame.width} / {store.frame.height}"></div>
             {/if}
-            <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])}>
-              <Icon name="trash" />
-            </button>
+            <div class="photo-actions">
+              {#if s.kind === 'pair'}
+                <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)}>
+                  <Icon name="swap" />
+                </button>
+                <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)}>
+                  <Icon name="unpair" />
+                </button>
+              {/if}
+              <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])}>
+                <Icon name="trash" />
+              </button>
+            </div>
           </div>
+        </div>
+
+        <div class="column info">
+          <p class="position">
+            <span class="tabular">{i + 1} of {store.slides.length}</span>
+            <span class="muted">{slideNote(s, layout)}</span>
+          </p>
+
+          {#if tooMany}
+            <p class="warning">{tooMany}</p>
+          {/if}
+
+          {#each layout.warnings as warning, w (w)}
+            <p class="warning">{warningText(warning, store.nameOf)}</p>
+          {/each}
+
+          {#each anchorable(s, layout) as photo (photo.id)}
+            <div class="anchor">
+              <span class="label">{anchorLabel(s, photo.id)}</span>
+              <Segmented
+                options={ANCHORS}
+                value={photo.anchor}
+                label={anchorLabel(s, photo.id)}
+                onselect={(anchor) => store.setAnchor(photo.id, anchor)}
+                quiet
+              />
+            </div>
+          {/each}
         </div>
       </div>
     {/each}
@@ -119,37 +157,6 @@
       {/each}
     </div>
   {/if}
-
-  {#if slide && layout}
-    <div class="column info">
-      <p class="position">
-        <span class="tabular">{store.current + 1} of {store.slides.length}</span>
-        <span class="muted">{slideNote(slide, layout)}</span>
-      </p>
-
-      {#if tooMany}
-        <p class="warning">{tooMany}</p>
-      {/if}
-
-      {#each layout.warnings as warning, w (w)}
-        <p class="warning">{warningText(warning, store.nameOf)}</p>
-      {/each}
-
-      {#each anchorable as photo (photo.id)}
-        <div class="anchor">
-          <span class="label">{anchorLabel(photo.id)}</span>
-          <Segmented
-            options={ANCHORS}
-            value={photo.anchor}
-            label={anchorLabel(photo.id)}
-            onselect={(anchor) => store.setAnchor(photo.id, anchor)}
-            quiet
-          />
-        </div>
-      {/each}
-
-    </div>
-  {/if}
 </section>
 
 <style>
@@ -166,8 +173,11 @@
   .track {
     flex: 1;
     min-height: 0;
-    padding: 8px 0 4px;
-    display: flex;
+    padding-top: 8px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -178,12 +188,18 @@
     display: none;
   }
   .page {
-    flex: 0 0 100%;
+    grid-row: span 2;
+    display: grid;
+    grid-template-rows: subgrid;
+    min-width: 0;
     scroll-snap-align: center;
     scroll-snap-stop: always;
+  }
+  .stage {
+    min-height: 0;
     display: grid;
     place-items: center;
-    padding: 0 16px;
+    padding: 0 16px 8px;
     container-type: size;
   }
   .frame {
@@ -193,8 +209,8 @@
   }
   /* On a phone, edge to edge like a post in the Instagram feed, when the height allows. */
   @media (max-width: 599px) {
-    .page {
-      padding: 0;
+    .stage {
+      padding-inline: 0;
     }
   }
   /* Up to 20 dots on one line: they narrow rather than wrap on a small phone. */
@@ -202,7 +218,7 @@
     flex: none;
     display: flex;
     justify-content: center;
-    padding: 0 16px;
+    padding: 0 16px 4px;
   }
   .dot {
     flex: 0 1 20px;
@@ -229,33 +245,27 @@
     background: var(--index);
   }
   /* Never more than a third of the screen, so the slide always shows; scrolls inside if it must. */
-  /* Room for the position line and a two-line warning, so slides with and without one are the same size. */
+  /* Never more than a third of the screen, so the slide always shows; scrolls inside if it must. */
   .info {
-    flex: none;
-    min-height: 100px;
-    align-content: start;
     width: 100%;
+    align-content: start;
     max-height: 33dvh;
     overflow-y: auto;
-    padding-bottom: 4px;
+    padding-top: 4px;
+    padding-bottom: 8px;
   }
   /* A phone on its side has no height to spare: the notes go beside the slide instead of under it. */
   @media (orientation: landscape) and (max-height: 500px) {
-    .pager {
-      display: grid;
-      grid-template: 'track info' 1fr 'dots info' auto / 1fr minmax(0, 340px);
-    }
     .track {
-      grid-area: track;
+      grid-template-rows: minmax(0, 1fr);
     }
-    .dots {
-      grid-area: dots;
+    .page {
+      grid-row: auto;
+      grid-template: minmax(0, 1fr) / 1fr minmax(0, 340px);
     }
     .info {
-      grid-area: info;
       max-height: none;
-      min-height: 0;
-      padding-top: 16px;
+      padding-top: 8px;
     }
   }
   .position {

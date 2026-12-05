@@ -2,7 +2,7 @@
   import Sortable from 'sortablejs';
   import { untrack } from 'svelte';
   import { store } from '../lib/app-store';
-  import { slideNote, slideNumber, tooManyText } from '../lib/describe';
+  import { slideCount, slideNote, slideNumber, tooManyText } from '../lib/describe';
   import { REORDER_EDGES, dropZone } from '../lib/drag';
   import { slidePhotos } from '../lib/layout/layout';
   import { EASE_OUT, prefersReducedMotion, rowIn, rowMove, rowOut } from '../lib/motion';
@@ -126,11 +126,19 @@
   {/each}
 </ol>
 
+<!-- The count, quietly at the end of the list; the preview shows "2 of 5" on each slide. -->
+<p class="count muted tabular">{slideCount(store.slides.length)}</p>
+
 <style>
   .limit {
     margin: 0 16px 8px;
   }
   /* Leaving rows are pinned with position: absolute while they fade (Svelte does this for animate:). */
+  .count {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 13px;
+  }
   .list {
     position: relative;
     list-style: none;

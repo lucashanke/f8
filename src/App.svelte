@@ -9,7 +9,6 @@
   import SlideList from './components/SlideList.svelte';
   import { store } from './lib/app-store';
   import { MAX_SLIDES } from './lib/carousel';
-  import { slideCount } from './lib/describe';
   import { barIn, toastIn, toastOut } from './lib/motion';
   import type { View } from './lib/store.svelte';
 
@@ -77,8 +76,6 @@
       <h1><Logo height={32} /></h1>
       {#if store.adding}
         <span class="muted tabular" role="status">Adding {store.adding.done + 1}/{store.adding.total}…</span>
-      {:else if !empty}
-        <span class="muted tabular">{slideCount(store.slides.length)}</span>
       {/if}
     </div>
     <div class="top-actions">
