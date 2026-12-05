@@ -2,7 +2,7 @@
 
 Frame photos for Instagram with one consistent border, so a profile grid reads
 as one series. Pick photos, arrange them into a carousel (singles or stacked
-pairs), check the preview and the grid, then share the finished slides straight
+pairs), check the preview, then share the finished slides straight
 to Instagram.
 
 **Open it: <https://lucashanke.github.io/f8/>**
@@ -23,14 +23,14 @@ switches over as soon as no carousel is open, so it never loses your work.
 ## Using it
 
 1. **Add photos** from your camera roll. Each one becomes a slide; slide 1 is the cover.
-2. **Arrange:** drag the handle to reorder. Tap two landscapes and **Pair** to stack them
-   on one slide. Select a slide to **Swap**, **Unpair**, **Preview** or **Remove** it.
+2. **Arrange:** drag the handle to reorder. To stack two landscapes on one slide, drag one
+   onto the middle of the other (it lights up with **Pair**), or tap both and **Pair**.
+   Select a slide to **Swap**, **Unpair**, **Preview** or **Remove** it.
 3. **Preview:** swipe through the carousel as it will look on Instagram. Choose what a crop
    keeps (top, centre or bottom) for each photo, and read any warnings.
-4. **Grid:** see the cover as a tile on your profile grid.
-5. **Frame settings** (sliders icon): ratio, border width, border colour and sharpening.
+4. **Frame settings** (sliders icon): ratio, border width, border colour and sharpening.
    They're remembered between visits.
-6. **Export**, then **Share N slides** to send them to Instagram or save them to Photos.
+5. **Export**, then **Share N slides** to send them to Instagram or save them to Photos.
    Where sharing files isn't supported (most desktops), use **Download zip**.
 
 In Instagram, turn on **Settings › Data usage and media quality › Upload at

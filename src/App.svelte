@@ -1,6 +1,5 @@
 <script lang="ts">
   import ExportSheet from './components/ExportSheet.svelte';
-  import GridCheck from './components/GridCheck.svelte';
   import Icon from './components/Icon.svelte';
   import Pager from './components/Pager.svelte';
   import Segmented from './components/Segmented.svelte';
@@ -15,7 +14,6 @@
   const VIEWS: { value: View; label: string }[] = [
     { value: 'slides', label: 'Slides' },
     { value: 'preview', label: 'Preview' },
-    { value: 'grid', label: 'Grid' },
   ];
 
   let settings: SettingsSheet;
@@ -70,12 +68,12 @@
       {/if}
     </div>
     <div class="top-actions">
-      <button class="ghost icon-button" aria-label="Frame settings" onclick={() => settings.open()}>
+      <button class="glass icon-button" aria-label="Frame settings" onclick={() => settings.open()}>
         <Icon name="sliders" size={22} />
       </button>
       {#if !empty}
         <button
-          class="primary"
+          class="glass primary export"
           onclick={() => exporter.open()}
           disabled={!!store.adding || store.slides.length > MAX_SLIDES}
         >
@@ -88,33 +86,44 @@
   <main>
     {#if empty}
       <section class="empty">
+        <div
+          class="print"
+          aria-hidden="true"
+          style:aspect-ratio="{store.frame.width} / {store.frame.height}"
+          style:background={store.settings.color}
+          style:--inset-x="{(store.frame.border / store.frame.width) * 100}%"
+          style:--inset-y="{(store.frame.border / store.frame.height) * 100}%"
+        ></div>
         <h2>Start a carousel</h2>
         <p class="muted">
           Pick photos from your camera roll. Each becomes a slide with the same border, and they never leave this
           device.
         </p>
-        <button class="primary" onclick={pick} disabled={!!store.adding}>Add photos</button>
+        <button class="glass primary pill" onclick={pick} disabled={!!store.adding}>
+          <Icon name="plus" size={20} />
+          Add photos
+        </button>
         <p class="muted drop-hint">or drop them anywhere</p>
       </section>
     {:else if store.view === 'slides'}
       <SlideList />
-    {:else if store.view === 'preview'}
-      <Pager />
     {:else}
-      <GridCheck />
+      <Pager />
     {/if}
   </main>
 
   {#if !empty}
     <nav class="bottom">
       {#if selecting}
-        <SelectionBar />
+        <div class="glass capsule selecting">
+          <SelectionBar />
+        </div>
       {:else}
         <div class="views">
           <Segmented options={VIEWS} value={store.view} label="View" onselect={(view) => (store.view = view)} />
         </div>
-        <button class="icon-button add" aria-label="Add photos" onclick={pick} disabled={!!store.adding}>
-          <Icon name="plus" size={22} />
+        <button class="glass primary add" aria-label="Add photos" onclick={pick} disabled={!!store.adding}>
+          <Icon name="plus" size={24} />
         </button>
       {/if}
     </nav>
@@ -123,7 +132,7 @@
 
 <div class="toast-region" role="status">
   {#if store.notice}
-    <div class="toast">
+    <div class="toast glass">
       <span>{store.notice}</span>
       <button class="ghost icon-button" aria-label="Dismiss" onclick={() => (store.notice = null)}>
         <Icon name="close" size={18} />
@@ -154,7 +163,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(4px + env(safe-area-inset-top)) 8px 4px 16px;
+    min-height: 60px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px;
     background: var(--bg);
   }
   .title {
@@ -165,13 +175,16 @@
   .top-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 10px;
   }
   h1 {
     margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .title .muted {
+    font-size: 15px;
   }
   main {
     flex: 1;
@@ -182,11 +195,38 @@
     justify-items: center;
     gap: 12px;
     text-align: center;
-    padding: 18dvh 32px 0;
+    padding: 14dvh 32px 0;
+  }
+  /* A blank print in the current frame settings: the empty state shows what the app does. */
+  .print {
+    position: relative;
+    width: 112px;
+    margin-bottom: 16px;
+    box-shadow: var(--print-shadow);
+    transition: background-color 0.2s ease;
+  }
+  .print::after {
+    content: '';
+    position: absolute;
+    inset: var(--inset-y) var(--inset-x);
+    background: linear-gradient(160deg, #c9c6bd, #8f8b82);
   }
   .empty h2 {
     margin: 0;
     font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .export {
+    padding: 0 20px;
+    font-weight: 600;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 24px 0 20px;
     font-weight: 600;
   }
   .empty p {
@@ -202,25 +242,51 @@
       display: none;
     }
   }
+  /* Floats over the content, which scrolls underneath; only the controls take taps. */
   .bottom {
     position: sticky;
     bottom: 0;
     display: flex;
-    gap: 8px;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-    background: var(--bg);
-    border-top: 1px solid var(--border);
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  .bottom > * {
+    pointer-events: auto;
+  }
+  .capsule {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
   }
   .views {
     flex: 1;
+    min-width: 0;
+  }
+  .views :global(.segmented) {
+    height: 56px;
+    padding: 5px;
+  }
+  .selecting {
+    padding: 0 6px;
   }
   .add {
     flex: none;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    display: grid;
+    place-items: center;
   }
   .toast-region {
     position: fixed;
     left: 50%;
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    bottom: calc(88px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     width: min(calc(100% - 32px), 480px);
     z-index: 10;
@@ -230,10 +296,7 @@
     align-items: center;
     gap: 8px;
     padding: 4px 4px 4px 16px;
-    border-radius: var(--radius);
-    background: var(--primary);
-    color: var(--on-primary);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+    border-radius: 999px;
   }
   .toast span {
     flex: 1;

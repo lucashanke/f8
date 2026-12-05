@@ -13,10 +13,9 @@ function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & 
 const fakeDecode: Decoder = async (file, id) => {
   if (file.name.includes('bad')) throw new Error('unreadable');
   const [, w, h] = /_(\d+)x(\d+)\./.exec(file.name)!;
-  const close = vi.fn();
   return {
     photo: makePhoto(id, Number(w), Number(h)),
-    previews: [{ image: { close } as unknown as ImageBitmap, scale: 0.1 }],
+    previews: [{ image: {} as HTMLImageElement, scale: 0.1, release: vi.fn() }],
   };
 };
 
@@ -119,6 +118,32 @@ describe('selection and pairing', () => {
     expect(store.selection).toEqual([]);
   });
 
+  it('pairs a slide dropped on another in the target\'s place, and clears the selection', async () => {
+    const store = await storeWith(L('a'), P('p'), L('b'), P('q'));
+    store.toggleSelected(store.slides[1]!.id);
+    store.pairOnto(store.slides[0]!.id, store.slides[2]!.id);
+    expect(names(store)).toEqual(['p', 'a+b', 'q']);
+    expect(store.selection).toEqual([]);
+    expect(store.notice).toBeNull();
+  });
+
+  it('refuses dropping a landscape on a portrait with the same explanation as the Pair button', async () => {
+    const store = await storeWith(L('a'), P('p'));
+    store.pairOnto(store.slides[0]!.id, store.slides[1]!.id);
+    expect(names(store)).toEqual(['a', 'p']);
+    expect(store.notice).toMatch(/can't share a frame/);
+  });
+
+  it('says which slides can be paired, by id', async () => {
+    const store = await storeWith(L('a'), P('p'), L('b'));
+    const [a, p, b] = store.slides.map((s) => s.id);
+    expect(store.canPair(a!, b!)).toBe(true);
+    expect(store.canPair(b!, a!)).toBe(true);
+    expect(store.canPair(a!, p!)).toBe(false);
+    expect(store.canPair(a!, a!)).toBe(false);
+    expect(store.canPair(a!, 'gone')).toBe(false);
+  });
+
   it('ignores selected ids whose slides are gone', async () => {
     const store = await storeWith(L('a'));
     store.toggleSelected('gone');
@@ -127,14 +152,14 @@ describe('selection and pairing', () => {
 });
 
 describe('remove', () => {
-  it('drops the slides, closes their preview bitmaps and forgets their names', async () => {
+  it('drops the slides, releases their previews and forgets their names', async () => {
     const store = await storeWith(L('a'), L('b'), L('c'));
     const [a, b] = store.slides;
     const photoId = a!.kind === 'single' ? a!.photo.id : '';
     const preview = store.previewsOf(photoId)[0]!;
     store.remove([a!.id, b!.id]);
     expect(names(store)).toEqual(['c']);
-    expect(preview.image.close).toHaveBeenCalled();
+    expect(preview.release).toHaveBeenCalled();
     expect(store.previewsOf(photoId)).toEqual([]);
     expect(store.nameOf(photoId)).toBe('Photo');
   });

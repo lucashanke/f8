@@ -13,16 +13,16 @@
   </button>
   <span class="count tabular">{indices.length} selected</span>
   {#if indices.length === 2}
-    <button class="primary" onclick={() => store.pairSelected()}>Pair</button>
+    <button class="glass primary" onclick={() => store.pairSelected()}>Pair</button>
   {/if}
   {#if index !== undefined && slide}
-    <button onclick={() => store.openPreview(index)}>Preview</button>
+    <button class="glass" onclick={() => store.openPreview(index)}>Preview</button>
     {#if slide.kind === 'pair'}
-      <button onclick={() => store.swap(index)}>Swap</button>
-      <button onclick={() => store.unpair(index)}>Unpair</button>
+      <button class="glass" onclick={() => store.swap(index)}>Swap</button>
+      <button class="glass" onclick={() => store.unpair(index)}>Unpair</button>
     {/if}
   {/if}
-  <button class="danger" onclick={() => store.remove(store.selection)}>Remove</button>
+  <button class="glass danger" onclick={() => store.remove(store.selection)}>Remove</button>
 </div>
 
 <style>

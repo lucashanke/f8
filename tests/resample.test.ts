@@ -1,25 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { gridTrim } from '../src/lib/grid';
 import { makeFrame } from '../src/lib/layout/frame';
 import { halvingSteps, shrinkToFit } from '../src/lib/render/resample';
-
-describe('gridTrim', () => {
-  it('trims nothing from a 3:4 post', () => {
-    expect(gridTrim(1080, 1440)).toEqual({ x: 0, y: 0 });
-  });
-
-  it('trims ~34 px from each side of a 4:5 post, leaving ~9 px of the 43 px border', () => {
-    const { width, height, border } = makeFrame({ ratio: '4:5', border: 43 });
-    const trim = gridTrim(width, height);
-    expect(trim).toEqual({ x: 33.75, y: 0 });
-    expect(border - trim.x).toBe(9.25);
-  });
-
-  it('trims top and bottom from a post taller than 3:4', () => {
-    expect(gridTrim(1080, 1920)).toEqual({ x: 0, y: 240 });
-  });
-});
 
 describe('halvingSteps', () => {
   it('halves the 8.jpg landscape twice, then resizes to the window', () => {

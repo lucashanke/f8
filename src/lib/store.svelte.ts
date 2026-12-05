@@ -1,6 +1,6 @@
 import * as carousel from './carousel';
 import type { CarouselSlide } from './carousel';
-import { baseName, decodePhoto, type BitmapPreview, type Decoder } from './decode';
+import { baseName, decodePhoto, type StoredPreview, type Decoder } from './decode';
 import { pairErrorText } from './describe';
 import type { ExportJob } from './export/pipeline';
 import type { ExportRequest } from './export/protocol';
@@ -9,7 +9,7 @@ import { layoutSlide, slidePhotos } from './layout/layout';
 import type { Anchor, Slide, SlideLayout } from './layout/types';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, SHARPEN, parseSettings, type Settings } from './settings';
 
-export type View = 'slides' | 'preview' | 'grid';
+export type View = 'slides' | 'preview';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -17,10 +17,10 @@ interface PhotoAsset {
   name: string;
   /** The original, read again at full resolution on export. */
   file: File;
-  previews: BitmapPreview[];
+  previews: StoredPreview[];
 }
 
-const NO_PREVIEWS: BitmapPreview[] = [];
+const NO_PREVIEWS: StoredPreview[] = [];
 
 export class Store {
   settings = $state<Settings>({ ...DEFAULT_SETTINGS });
@@ -78,7 +78,7 @@ export class Store {
     this.#storage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
   }
 
-  previewsOf = (photoId: string): BitmapPreview[] => this.#assets.get(photoId)?.previews ?? NO_PREVIEWS;
+  previewsOf = (photoId: string): StoredPreview[] => this.#assets.get(photoId)?.previews ?? NO_PREVIEWS;
   nameOf = (photoId: string): string => this.#assets.get(photoId)?.name ?? 'Photo';
 
   async addFiles(files: Iterable<File>): Promise<void> {
@@ -115,7 +115,24 @@ export class Store {
 
   pairSelected(): void {
     const [a = -1, b = -1] = this.selectedIndices;
-    const result = carousel.pair(this.slides, a, b);
+    this.#applyPair(carousel.pair(this.slides, a, b));
+  }
+
+  #indexOf(id: string): number {
+    return this.slides.findIndex((s) => s.id === id);
+  }
+
+  /** Whether the slides with these ids can be paired (for highlighting a drop target). */
+  canPair(id: string, otherId: string): boolean {
+    return carousel.pairError(this.slides, this.#indexOf(id), this.#indexOf(otherId)) === null;
+  }
+
+  /** Drop the slide `id` on the slide `ontoId`: pair them in the target's place. */
+  pairOnto(id: string, ontoId: string): void {
+    this.#applyPair(carousel.pairOnto(this.slides, this.#indexOf(id), this.#indexOf(ontoId)));
+  }
+
+  #applyPair(result: carousel.PairResult): void {
     if (!result.ok) {
       this.notice = pairErrorText(result.reason);
       return;
@@ -136,7 +153,7 @@ export class Store {
   remove(ids: Iterable<string>): void {
     const doomed = new Set(ids);
     for (const photo of this.slides.filter((s) => doomed.has(s.id)).flatMap(slidePhotos)) {
-      for (const preview of this.previewsOf(photo.id)) preview.image.close();
+      for (const preview of this.previewsOf(photo.id)) preview.release();
       this.#assets.delete(photo.id);
     }
     this.slides = carousel.remove(this.slides, doomed);

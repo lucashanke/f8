@@ -46,9 +46,9 @@
     </p>
     <div class="actions">
       {#if status.shareable}
-        <button class="primary" onclick={share}>Share {slideCount(status.slides.length)}</button>
+        <button class="glass primary" onclick={share}>Share {slideCount(status.slides.length)}</button>
       {/if}
-      <button class:primary={!status.shareable} onclick={download}>Download zip</button>
+      <button class="glass" class:primary={!status.shareable} onclick={download}>Download zip</button>
     </div>
     <p class="hint">
       In Instagram, turn on Settings › Data usage and media quality › Upload at highest quality, or it recompresses your

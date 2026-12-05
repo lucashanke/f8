@@ -22,7 +22,7 @@
 
 <!-- A tap on the backdrop (the dialog itself, outside .sheet) closes it. -->
 <dialog bind:this={dialog} aria-labelledby={id} {onclose} onclick={(e) => e.target === dialog && dialog.close()}>
-  <div class="sheet">
+  <div class="sheet glass">
     <header>
       <h2 {id}>{title}</h2>
       {@render action()}
@@ -38,23 +38,67 @@
     margin: auto auto 0;
     padding: 0;
     border: none;
-    border-radius: 16px 16px 0 0;
-    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    background: none;
     color: var(--text);
+    overflow: visible;
   }
   @media (min-width: 600px) {
     dialog {
       margin: auto;
-      border-radius: 16px;
+      border-radius: 24px;
     }
   }
   dialog::backdrop {
-    background: rgb(0 0 0 / 0.4);
+    background: rgb(0 0 0 / 0.25);
   }
+  /* Slide up (fade in on wide screens) from where the sheet comes from, and back on close. */
+  dialog,
+  dialog::backdrop {
+    transition:
+      translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.2s ease,
+      display 0.28s allow-discrete,
+      overlay 0.28s allow-discrete;
+  }
+  dialog:not([open]) {
+    translate: 0 100%;
+  }
+  dialog:not([open])::backdrop {
+    opacity: 0;
+  }
+  @starting-style {
+    dialog[open] {
+      translate: 0 100%;
+    }
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 600px) {
+    dialog:not([open]) {
+      translate: 0 16px;
+      opacity: 0;
+    }
+    @starting-style {
+      dialog[open] {
+        translate: 0 16px;
+        opacity: 0;
+      }
+    }
+  }
+  /* A whole panel of text needs more tint than a small control to stay readable. */
   .sheet {
+    background: var(--glass-sheet);
+    border-radius: inherit;
     display: grid;
     gap: 20px;
     padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .sheet {
+      background: var(--surface);
+    }
   }
   header {
     display: flex;
@@ -64,6 +108,7 @@
   h2 {
     margin: 0;
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 650;
+    letter-spacing: -0.01em;
   }
 </style>

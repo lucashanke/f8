@@ -2,7 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-import { APP_NAME, BG_DARK, BG_LIGHT, DESCRIPTION } from './src/brand';
+import { APP_NAME, BG_DARK, BG_LIGHT, DESCRIPTION } from './src/brand.ts';
 
 /** Fills %APP_NAME%, %DESCRIPTION%, %BG_LIGHT% and %BG_DARK% in index.html. */
 const brandHtml = (): Plugin => ({
@@ -35,7 +35,8 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Same file: the glyphs sit inside the maskable safe zone.
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),

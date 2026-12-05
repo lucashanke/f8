@@ -19,7 +19,7 @@
 
 <Sheet bind:this={sheet} title="Frame">
   {#snippet action()}
-    <button class="primary" onclick={() => sheet.close()}>Done</button>
+    <button class="glass primary" onclick={() => sheet.close()}>Done</button>
   {/snippet}
 
   <div class="field">

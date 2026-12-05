@@ -5,15 +5,26 @@ import { resample, shrinkToFit } from './render/resample';
 
 /** Sharp in the full-width preview on a 3x phone; ~4 MB per photo. */
 const PREVIEW_LONG_SIDE = 1200;
-/** Enough for list thumbnails and the grid tile; redraws stay cheap. */
+/** Enough for list thumbnails; redraws stay cheap. */
 const THUMB_LONG_SIDE = 320;
+/** Previews are only ever shown downscaled; artefacts at this quality don't survive that. */
+const PREVIEW_QUALITY = 0.9;
 
-export type BitmapPreview = PreviewImage & { image: ImageBitmap };
+/**
+ * A preview kept as a small JPEG behind an <img>. iOS may drop the GPU memory
+ * of a long-lived ImageBitmap or canvas (under memory pressure, or while the
+ * photo picker has Safari in the background), which then draws as nothing; an
+ * image element just decodes its bytes again.
+ */
+export interface StoredPreview extends PreviewImage {
+  image: HTMLImageElement;
+  release(): void;
+}
 
 export interface DecodedPhoto {
   photo: Photo;
   /** Smallest first. */
-  previews: BitmapPreview[];
+  previews: StoredPreview[];
 }
 
 export type Decoder = (file: File, id: string) => Promise<DecodedPhoto>;
@@ -36,15 +47,30 @@ export const decodePhoto: Decoder = async (file, id) => {
     const small = resample(large, { x: 0, y: 0, ...size }, thumbSize);
     return {
       photo,
-      previews: [
-        { image: small.transferToImageBitmap(), scale: thumbSize.width / photo.width },
-        { image: large.transferToImageBitmap(), scale: size.width / photo.width },
-      ],
+      previews: await Promise.all([
+        store(small, thumbSize.width / photo.width),
+        store(large, size.width / photo.width),
+      ]),
     };
   } finally {
     bitmap.close();
   }
 };
+
+async function store(canvas: OffscreenCanvas, scale: number): Promise<StoredPreview> {
+  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: PREVIEW_QUALITY });
+  canvas.width = canvas.height = 0;
+  const url = URL.createObjectURL(blob);
+  const image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+  return { image, scale, release: () => URL.revokeObjectURL(url) };
+}
 
 /** "IMG_1234.JPG" -> "IMG_1234". */
 export function baseName(fileName: string): string {

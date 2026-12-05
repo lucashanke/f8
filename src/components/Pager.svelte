@@ -4,6 +4,7 @@
   import { slideNote, warningText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
   import type { Anchor } from '../lib/layout/types';
+  import Icon from './Icon.svelte';
   import Segmented from './Segmented.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
 
@@ -57,12 +58,29 @@
   <div class="track" bind:this={track} onscroll={onScroll}>
     {#each store.slides as s, i (s.id)}
       <div class="page" aria-roledescription="slide" aria-label="{i + 1} of {store.slides.length}">
-        <div class="frame">
+        <div
+          class="frame"
+          style:--border-x="{(store.frame.border / store.frame.width) * 100}%"
+          style:--border-y="{(store.frame.border / store.frame.height) * 100}%"
+        >
           {#if Math.abs(i - store.current) <= 1}
             <SlideCanvas layout={store.layouts[i]!} label="Slide {i + 1}" />
           {:else}
             <div class="placeholder" style:aspect-ratio="{store.frame.width} / {store.frame.height}"></div>
           {/if}
+          <div class="photo-actions">
+            {#if s.kind === 'pair'}
+              <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)}>
+                <Icon name="swap" />
+              </button>
+              <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)}>
+                <Icon name="unpair" />
+              </button>
+            {/if}
+            <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])}>
+              <Icon name="trash" />
+            </button>
+          </div>
         </div>
       </div>
     {/each}
@@ -84,7 +102,7 @@
     <div class="column">
       <p class="position">
         <span class="tabular">{store.current + 1} of {store.slides.length}</span>
-        <span class="muted">· {slideNote(slide, layout)}</span>
+        <span class="muted">{slideNote(slide, layout)}</span>
       </p>
 
       {#each layout.warnings as warning, w (w)}
@@ -92,31 +110,25 @@
       {/each}
 
       {#each anchorable as photo (photo.id)}
-        <div class="field">
+        <div class="anchor">
           <span class="label">{anchorLabel(photo.id)}</span>
           <Segmented
             options={ANCHORS}
             value={photo.anchor}
             label={anchorLabel(photo.id)}
             onselect={(anchor) => store.setAnchor(photo.id, anchor)}
+            quiet
           />
         </div>
       {/each}
 
-      <div class="slide-actions">
-        {#if slide.kind === 'pair'}
-          <button onclick={() => store.swap(store.current)}>Swap</button>
-          <button onclick={() => store.unpair(store.current)}>Unpair</button>
-        {/if}
-        <button class="danger" onclick={() => store.remove([slide.id])}>Remove</button>
-      </div>
     </div>
   {/if}
 </section>
 
 <style>
   .track {
-    padding-top: 8px;
+    padding: 8px 0 12px;
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -135,8 +147,19 @@
     padding: 0 16px;
   }
   .frame {
+    position: relative;
     width: min(100%, 60dvh * 0.75, 560px);
-    box-shadow: 0 0 0 1px var(--border), 0 8px 24px rgb(0 0 0 / 0.08);
+    box-shadow: var(--print-shadow);
+  }
+  /* On a phone, edge to edge like a post in the Instagram feed. */
+  @media (max-width: 599px) {
+    .page {
+      padding: 0;
+    }
+    .frame {
+      width: 100%;
+      box-shadow: none;
+    }
   }
   .dots {
     display: flex;
@@ -159,15 +182,35 @@
     inset: 9px 7px;
     border-radius: 50%;
     background: var(--fill-strong);
+    transition: background-color 0.2s ease;
   }
   .dot[aria-selected='true']::after {
     background: var(--accent);
   }
   .position {
     margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
   }
-  .slide-actions {
+  .position .tabular {
+    font-weight: 600;
+  }
+  .photo-actions {
+    position: absolute;
+    /* Inside the photo's corner, whatever the border width. */
+    bottom: calc(var(--border-y) + 8px);
+    right: calc(var(--border-x) + 8px);
     display: flex;
     gap: 8px;
+  }
+  .remove {
+    color: var(--danger);
+  }
+  .anchor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
 </style>

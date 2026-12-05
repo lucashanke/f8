@@ -5,6 +5,10 @@
     plus: 'M12 5v14M5 12h14',
     check: 'M5 12.5l4.5 4.5L19 7.5',
     close: 'M6 6l12 12M18 6L6 18',
+    swap: 'M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4',
+    // Two photos with a cut line between them.
+    unpair: 'M5 3h14v6H5zM5 15h14v6H5zM3 12h2M9 12h2M13 12h2M19 12h2',
+    trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
   } as const;
 
   let { name, size = 20 }: { name: keyof typeof paths; size?: number } = $props();

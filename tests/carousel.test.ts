@@ -1,6 +1,18 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { addPhotos, move, pair, remove, setAnchor, single, swap, unpair, type CarouselSlide } from '../src/lib/carousel';
+import {
+  addPhotos,
+  move,
+  pair,
+  pairError,
+  pairOnto,
+  remove,
+  setAnchor,
+  single,
+  swap,
+  unpair,
+  type CarouselSlide,
+} from '../src/lib/carousel';
 import { slidePhotos } from '../src/lib/layout/layout';
 import { landscape as L, portrait as P, pairOf, singleOf } from './factories';
 
@@ -88,6 +100,90 @@ describe('pair', () => {
     expect(pair(slides, 1, 1)).toEqual({ ok: false, reason: 'not-singles' });
     expect(pair(slides, 0, 9)).toEqual({ ok: false, reason: 'not-singles' });
     expect(pair([pairOf(L('x'), L('y')), singleOf(L('z'))], 0, 1)).toEqual({ ok: false, reason: 'not-singles' });
+  });
+});
+
+describe('pairError', () => {
+  const slides = frozen([singleOf(L('a')), singleOf(P('p')), singleOf(L('b')), pairOf(L('x'), L('y')), singleOf(P('q'))]);
+
+  it('is null for two landscapes or two portraits, in either order', () => {
+    expect(pairError(slides, 0, 2)).toBeNull();
+    expect(pairError(slides, 2, 0)).toBeNull();
+    expect(pairError(slides, 1, 4)).toBeNull();
+  });
+
+  it('names why a pair is refused', () => {
+    expect(pairError(slides, 0, 1)).toBe('mixed');
+    expect(pairError(slides, 0, 0)).toBe('not-singles');
+    expect(pairError(slides, 0, 3)).toBe('not-singles');
+    expect(pairError(slides, 3, 0)).toBe('not-singles');
+    expect(pairError(slides, 0, -1)).toBe('not-singles');
+    expect(pairError(slides, 0, 9)).toBe('not-singles');
+  });
+
+  it('agrees with pair() on every pair of indices', () => {
+    for (let i = -1; i <= slides.length; i++) {
+      for (let j = -1; j <= slides.length; j++) {
+        const result = pair(slides, i, j);
+        expect(result.ok ? null : result.reason).toBe(pairError(slides, i, j));
+      }
+    }
+  });
+});
+
+describe('pairOnto', () => {
+  const slides = frozen(['a', 'b', 'c', 'd', 'e'].map((id) => singleOf(L(id))));
+
+  it('dragging down puts the pair where the target was', () => {
+    const result = pairOnto(slides, 1, 3);
+    expect(result.ok && photoIds(result.slides)).toEqual(['a', 'c', 'b+d', 'e']);
+  });
+
+  it('dragging up puts the pair where the target was', () => {
+    const result = pairOnto(slides, 3, 1);
+    expect(result.ok && photoIds(result.slides)).toEqual(['a', 'b+d', 'c', 'e']);
+  });
+
+  it('works onto a neighbour in both directions', () => {
+    const down = pairOnto(slides, 0, 1);
+    const up = pairOnto(slides, 1, 0);
+    expect(down.ok && photoIds(down.slides)).toEqual(['a+b', 'c', 'd', 'e']);
+    expect(up.ok && photoIds(up.slides)).toEqual(['a+b', 'c', 'd', 'e']);
+  });
+
+  it('works onto the first and the last slide', () => {
+    const first = pairOnto(slides, 4, 0);
+    const last = pairOnto(slides, 0, 4);
+    expect(first.ok && photoIds(first.slides)).toEqual(['a+e', 'b', 'c', 'd']);
+    expect(last.ok && photoIds(last.slides)).toEqual(['b', 'c', 'd', 'a+e']);
+  });
+
+  it('refuses what pair() refuses, leaving the input alone', () => {
+    const mixed = frozen([singleOf(L('a')), singleOf(P('p'))]);
+    expect(pairOnto(mixed, 0, 1)).toEqual({ ok: false, reason: 'mixed' });
+    expect(pairOnto(slides, 2, 2)).toEqual({ ok: false, reason: 'not-singles' });
+  });
+
+  it('always lands the pair at the target index (or one less when coming from above) and keeps every photo', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 2, max: 12 }), fc.nat(), fc.nat(), (n, x, y) => {
+        const many = Array.from({ length: n }, (_, k) => singleOf(L(`p${k}`)));
+        const from = x % n;
+        const onto = y % n;
+        fc.pre(from !== onto);
+        const result = pairOnto(many, from, onto);
+        if (!result.ok) return false;
+        const at = from < onto ? onto - 1 : onto;
+        const lo = Math.min(from, onto);
+        const hi = Math.max(from, onto);
+        return (
+          result.slides.length === n - 1 &&
+          photoIds([result.slides[at]!])[0] === `p${lo}+p${hi}` &&
+          photoIds(result.slides).join('+').split('+').sort().join() ===
+            many.map((_, k) => `p${k}`).sort().join()
+        );
+      }),
+    );
   });
 });
 

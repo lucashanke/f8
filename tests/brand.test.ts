@@ -27,7 +27,7 @@ describe('brand colours stay in step', () => {
     expect(html).not.toMatch(/#[0-9a-f]{6}/i);
   });
 
-  it('the icon frame is the default border colour', () => {
-    expect(iconSvg).toContain(`fill="${COLOR_PRESETS[0]!.value}"`);
+  it('the icon draws its glyphs in the default border colour', () => {
+    expect(iconSvg).toContain(`stroke="${COLOR_PRESETS[0]!.value}"`);
   });
 });
