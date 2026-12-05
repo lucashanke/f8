@@ -119,38 +119,39 @@
             style:--ratio={store.frame.width / store.frame.height}
             style:view-transition-name={i === store.current ? 'slide-hero' : undefined}
           >
+            <!-- Only the slides in and beside view are drawn and get controls: each glass button is a blurred layer a swipe composites. -->
             {#if Math.abs(i - store.current) <= 1}
               <SlideCanvas layout={shown(layout)} label="Slide {i + 1}" />
+              {#each anchorable(s, layout) as { photo, placement } (photo.id)}
+                <CropHandle
+                  photoId={photo.id}
+                  anchor={photo.anchor}
+                  dest={placement.dest}
+                  slideWidth={layout.width}
+                  slideHeight={layout.height}
+                  sourceY={placement.source.y}
+                  sourceHeight={placement.source.height}
+                  travel={photo.height - placement.source.height}
+                  label={anchorLabel(s, photo.id)}
+                  onlive={(y) => (live = y === null ? null : { photoId: photo.id, y })}
+                />
+              {/each}
+              <div class="photo-actions">
+                {#if s.kind === 'pair'}
+                  <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)} {@attach tick}>
+                    <Icon name={sideBySide(layout) ? 'swap-sideways' : 'swap'} />
+                  </button>
+                  <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)} {@attach tick}>
+                    <Icon name={sideBySide(layout) ? 'unpair-sideways' : 'unpair'} />
+                  </button>
+                {/if}
+                <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])} {@attach tick}>
+                  <Icon name="trash" />
+                </button>
+              </div>
             {:else}
               <div class="placeholder" style:aspect-ratio="{store.frame.width} / {store.frame.height}"></div>
             {/if}
-            {#each anchorable(s, layout) as { photo, placement } (photo.id)}
-              <CropHandle
-                photoId={photo.id}
-                anchor={photo.anchor}
-                dest={placement.dest}
-                slideWidth={layout.width}
-                slideHeight={layout.height}
-                sourceY={placement.source.y}
-                sourceHeight={placement.source.height}
-                travel={photo.height - placement.source.height}
-                label={anchorLabel(s, photo.id)}
-                onlive={(y) => (live = y === null ? null : { photoId: photo.id, y })}
-              />
-            {/each}
-            <div class="photo-actions">
-              {#if s.kind === 'pair'}
-                <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)} {@attach tick}>
-                  <Icon name={sideBySide(layout) ? 'swap-sideways' : 'swap'} />
-                </button>
-                <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)} {@attach tick}>
-                  <Icon name={sideBySide(layout) ? 'unpair-sideways' : 'unpair'} />
-                </button>
-              {/if}
-              <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])} {@attach tick}>
-                <Icon name="trash" />
-              </button>
-            </div>
           </div>
         </div>
 
