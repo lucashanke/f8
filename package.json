@@ -18,10 +18,10 @@
     "fast-check": "^4.11.0",
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "fflate": "^0.8.3",
