@@ -40,6 +40,12 @@
     });
   }
 
+  /** A pair laid out left and right rather than one above the other. */
+  function sideBySide(layout: SlideLayout): boolean {
+    const [a, b] = layout.placements;
+    return a !== undefined && b !== undefined && a.dest.x !== b.dest.x;
+  }
+
   function anchorLabel(slide: Slide, photoId: string): string {
     if (slide.kind !== 'pair') return 'Crop';
     return slide.photos[0].id === photoId ? 'Top photo' : 'Bottom photo';
@@ -87,10 +93,10 @@
             <div class="photo-actions">
               {#if s.kind === 'pair'}
                 <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)}>
-                  <Icon name="swap" />
+                  <Icon name={sideBySide(layout) ? 'swap-sideways' : 'swap'} />
                 </button>
                 <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)}>
-                  <Icon name="unpair" />
+                  <Icon name={sideBySide(layout) ? 'unpair-sideways' : 'unpair'} />
                 </button>
               {/if}
               <button class="glass icon-button remove" aria-label="Remove slide {i + 1}" onclick={() => store.remove([s.id])}>
