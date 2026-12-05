@@ -7,6 +7,7 @@ import {
   slideNote,
   slideNumber,
   tooManyText,
+  unreadableText,
   warningText,
 } from '../src/lib/describe';
 import { makeFrame } from '../src/lib/layout/frame';
@@ -66,6 +67,30 @@ describe('pairErrorText and tooManyText', () => {
     expect(tooManyText(20)).toBeNull();
     expect(tooManyText(0)).toBeNull();
     expect(tooManyText(23)).toBe('Instagram allows 20 slides per carousel. Remove 3 to post them all.');
+  });
+});
+
+describe('unreadableText', () => {
+  const tail = '. Use JPEG, PNG or WebP.';
+
+  it('names a single file', () => {
+    expect(unreadableText(['IMG_1.HEIC'])).toBe(`Couldn't read IMG_1.HEIC${tail}`);
+  });
+
+  it('names both of two files', () => {
+    expect(unreadableText(['a.heic', 'b.tif'])).toBe(`Couldn't read a.heic and b.tif${tail}`);
+  });
+
+  it('names the first and counts the rest past two, so the toast stays short', () => {
+    expect(unreadableText(['a.heic', 'b.tif', 'c.raw'])).toBe(`Couldn't read a.heic and 2 more${tail}`);
+    const many = Array.from({ length: 40 }, (_, i) => `IMG_20250914_183022_HDR_portrait_edited_${i}.HEIC`);
+    const text = unreadableText(many);
+    expect(text).toBe(`Couldn't read ${many[0]} and 39 more${tail}`);
+    for (const name of many.slice(1)) expect(text).not.toContain(name);
+  });
+
+  it('keeps names exactly as given, punctuation and all', () => {
+    expect(unreadableText(['<b>x</b> &amp; y.jpg'])).toBe(`Couldn't read <b>x</b> &amp; y.jpg${tail}`);
   });
 });
 

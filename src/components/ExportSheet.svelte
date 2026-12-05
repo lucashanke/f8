@@ -2,15 +2,18 @@
   import { store } from '../lib/app-store';
   import { errorMessage, slideCount } from '../lib/describe';
   import { Exporter } from '../lib/export/exporter.svelte';
-  import { ZIP_NAME, downloadBlob, shareFiles, toFiles, zipSlides } from '../lib/export/share';
+  import { ZIP_NAME, canShareFiles, downloadBlob, shareFiles, toFiles, zipSlides } from '../lib/export/share';
   import Sheet from './Sheet.svelte';
 
   let sheet: Sheet;
   const exporter = new Exporter();
   let status = $derived(exporter.status);
+  /** Whether a JPEG can be shared, guessed before the real files exist so the layout is final from the start. */
+  let likelyShareable = $state(false);
 
   /** First tap: render every slide at full quality in a worker. */
   export function open() {
+    likelyShareable = canShareFiles([new File([], 'slide.jpg', { type: 'image/jpeg' })]);
     sheet.open();
     void exporter.start(store.exportRequest());
   }
@@ -28,34 +31,49 @@
   function download() {
     if (status.kind === 'ready') downloadBlob(zipSlides(status.slides), ZIP_NAME);
   }
+
+  let ready = $derived(status.kind === 'ready');
+  let total = $derived(status.kind === 'ready' ? status.slides.length : status.kind === 'exporting' ? status.total : 0);
+  let done = $derived(status.kind === 'ready' ? total : status.kind === 'exporting' ? status.done : 0);
+  let shareable = $derived(status.kind === 'ready' ? status.shareable : likelyShareable);
 </script>
 
+<!--
+  Rendering and ready share one layout, so the sheet doesn't jump (and move its
+  buttons) when the export finishes:
+
+    Rendering 3 of 12…   →   12 slides ready
+    ▓▓▓▓░░░░░░░░             ▓▓▓▓▓▓▓▓▓▓▓▓
+    [Share] [Download]       [Share] [Download]   (enabled)
+-->
 <Sheet bind:this={sheet} title="Export" onclose={() => exporter.cancel()}>
   {#snippet action()}
-    <button class="ghost" onclick={() => sheet.close()}>{status.kind === 'exporting' ? 'Cancel' : 'Close'}</button>
+    <!-- Both labels take the same cell, so the button is as wide as the longer one throughout. -->
+    <button class="ghost close" onclick={() => sheet.close()}>
+      <span class:off={ready}>Cancel</span>
+      <span class:off={!ready}>Close</span>
+    </button>
   {/snippet}
 
-  {#if status.kind === 'exporting'}
+  {#if status.kind === 'failed'}
+    <p class="warning" role="alert">Export failed: {status.message}</p>
+  {:else}
     <div class="field" role="status">
-      <span class="label tabular">Rendering {Math.min(status.done + 1, status.total)} of {status.total} at full quality…</span>
-      <progress max={status.total} value={status.done}></progress>
+      <span class="label tabular">
+        {ready ? `${slideCount(total)} ready` : `Rendering ${Math.min(done + 1, total)} of ${total}…`}
+      </span>
+      <progress max={total} value={done}></progress>
     </div>
-  {:else if status.kind === 'ready'}
-    <p class="summary">
-      {slideCount(status.slides.length)} ready, {store.frame.width} × {store.frame.height}, sRGB, no location data.
-    </p>
     <div class="actions">
-      {#if status.shareable}
-        <button class="glass primary" onclick={share}>Share {slideCount(status.slides.length)}</button>
+      {#if shareable}
+        <button class="glass primary" onclick={share} disabled={!ready}>Share {slideCount(total)}</button>
       {/if}
-      <button class="glass" class:primary={!status.shareable} onclick={download}>Download zip</button>
+      <button class="glass" class:primary={!shareable} onclick={download} disabled={!ready}>Download zip</button>
     </div>
     <p class="hint">
-      In Instagram, turn on Settings › Data usage and media quality › Upload at highest quality, or it recompresses your
-      slides.
+      Full quality, {store.frame.width} × {store.frame.height}, sRGB, no location data. In Instagram, turn on Settings ›
+      Data usage and media quality › Upload at highest quality, or it recompresses your slides.
     </p>
-  {:else if status.kind === 'failed'}
-    <p class="warning" role="alert">Export failed: {status.message}</p>
   {/if}
 </Sheet>
 
@@ -65,12 +83,20 @@
     height: 6px;
     accent-color: var(--accent);
   }
-  .summary,
   .hint {
     margin: 0;
   }
   .actions {
     display: grid;
     gap: 8px;
+  }
+  .close {
+    display: inline-grid;
+  }
+  .close > span {
+    grid-area: 1 / 1;
+  }
+  .close > .off {
+    visibility: hidden;
   }
 </style>

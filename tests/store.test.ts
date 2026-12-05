@@ -58,7 +58,7 @@ describe('adding photos', () => {
   it('skips non-images and reports the ones it could not read', async () => {
     const store = await storeWith(file('notes.txt', 'text/plain'), L('a'), file('bad_1x1.jpg'), file('IMG.HEIC', ''));
     expect(names(store)).toEqual(['a']);
-    expect(store.notice).toBe("Couldn't read bad_1x1.jpg, IMG.HEIC. Use JPEG, PNG or WebP.");
+    expect(store.notice).toBe("Couldn't read bad_1x1.jpg and IMG.HEIC. Use JPEG, PNG or WebP.");
   });
 
   it('decodes one file at a time, reporting progress', async () => {

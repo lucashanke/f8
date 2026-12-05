@@ -35,6 +35,7 @@
   dialog {
     width: min(100%, 480px);
     max-width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
     margin: auto auto 0;
     padding: 0;
     border: none;
@@ -52,43 +53,60 @@
   dialog::backdrop {
     background: rgb(0 0 0 / 0.25);
   }
-  /* Slide up (fade in on wide screens) from where the sheet comes from, and back on close. */
+  /*
+   * Phones: slide up from the bottom edge, and back down on close.
+   * Wide screens: rise 16px and fade. Reduced motion: fade only, everywhere.
+   */
   dialog,
   dialog::backdrop {
     transition:
-      translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-      opacity 0.2s ease,
-      display 0.28s allow-discrete,
-      overlay 0.28s allow-discrete;
+      translate 0.32s var(--ease-drawer),
+      opacity 0.2s var(--ease-out),
+      display 0.32s allow-discrete,
+      overlay 0.32s allow-discrete;
   }
-  dialog:not([open]) {
-    translate: 0 100%;
-  }
+  dialog:not([open]),
   dialog:not([open])::backdrop {
     opacity: 0;
+    /* Closing is the system answering: quicker than opening. */
+    transition-duration: 0.22s, 0.15s, 0.22s, 0.22s;
   }
   @starting-style {
-    dialog[open] {
-      translate: 0 100%;
-    }
+    dialog[open],
     dialog[open]::backdrop {
       opacity: 0;
     }
   }
-  @media (min-width: 600px) {
+  @media (prefers-reduced-motion: no-preference) {
     dialog:not([open]) {
-      translate: 0 16px;
-      opacity: 0;
+      translate: 0 100%;
+      opacity: 1;
     }
     @starting-style {
       dialog[open] {
+        translate: 0 100%;
+        opacity: 1;
+      }
+    }
+    @media (min-width: 600px) {
+      dialog:not([open]) {
         translate: 0 16px;
         opacity: 0;
+      }
+      @starting-style {
+        dialog[open] {
+          translate: 0 16px;
+          opacity: 0;
+        }
       }
     }
   }
   /* A whole panel of text needs more tint than a small control to stay readable. */
+  /* A phone in landscape is shorter than a sheet: scroll inside it, without dragging the page along. */
   .sheet {
+    max-height: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--glass-sheet);
     border-radius: inherit;
     display: grid;

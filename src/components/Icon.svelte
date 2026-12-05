@@ -4,6 +4,7 @@
     sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
     plus: 'M12 5v14M5 12h14',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     close: 'M6 6l12 12M18 6L6 18',
     swap: 'M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4',
     // Two photos with a cut line between them.

@@ -40,6 +40,12 @@ export const slideCount = (count: number): string => `${count} ${count === 1 ? '
 
 export const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** Names one or two files; past that, the first and a count, so the toast stays short. */
+export function unreadableText(names: readonly string[]): string {
+  const which = names.length <= 2 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`;
+  return `Couldn't read ${which}. Use JPEG, PNG or WebP.`;
+}
+
 export function tooManyText(count: number): string | null {
   const extra = count - MAX_SLIDES;
   if (extra <= 0) return null;

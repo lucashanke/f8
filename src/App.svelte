@@ -9,6 +9,7 @@
   import { store } from './lib/app-store';
   import { MAX_SLIDES } from './lib/carousel';
   import { slideCount } from './lib/describe';
+  import { barIn, toastIn, toastOut } from './lib/motion';
   import type { View } from './lib/store.svelte';
 
   const VIEWS: { value: View; label: string }[] = [
@@ -20,9 +21,12 @@
   let exporter: ExportSheet;
   let fileInput: HTMLInputElement;
   let dragging = $state(false);
+  /** The toast waits while it's being read (pointer or focus on it) or the app is in the background. */
+  let toastHeld = $state(false);
+  let hidden = $state(document.hidden);
 
   $effect(() => {
-    if (!store.notice) return;
+    if (!store.notice || toastHeld || hidden) return;
     const timer = setTimeout(() => (store.notice = null), 6000);
     return () => clearTimeout(timer);
   });
@@ -54,6 +58,7 @@
 </script>
 
 <svelte:window ondragover={onDragOver} ondragleave={() => (dragging = false)} ondrop={onDrop} />
+<svelte:document onvisibilitychange={() => (hidden = document.hidden)} />
 
 <input bind:this={fileInput} class="sr-only" type="file" accept="image/*" multiple onchange={onFiles} tabindex="-1" />
 
@@ -62,7 +67,7 @@
     <div class="title">
       <h1>f/8</h1>
       {#if store.adding}
-        <span class="muted tabular" role="status">Adding {store.adding.done + 1} of {store.adding.total}…</span>
+        <span class="muted tabular" role="status">Adding {store.adding.done + 1}/{store.adding.total}…</span>
       {:else if !empty}
         <span class="muted tabular">{slideCount(store.slides.length)}</span>
       {/if}
@@ -71,15 +76,14 @@
       <button class="glass icon-button" aria-label="Frame settings" onclick={() => settings.open()}>
         <Icon name="sliders" size={22} />
       </button>
-      {#if !empty}
-        <button
-          class="glass primary export"
-          onclick={() => exporter.open()}
-          disabled={!!store.adding || store.slides.length > MAX_SLIDES}
-        >
-          Export
-        </button>
-      {/if}
+      <!-- Always here, so the first photo landing doesn't slide the settings button out from under a tap. -->
+      <button
+        class="glass primary export"
+        onclick={() => exporter.open()}
+        disabled={empty || !!store.adding || store.slides.length > MAX_SLIDES}
+      >
+        Export
+      </button>
     </div>
   </header>
 
@@ -115,14 +119,14 @@
   {#if !empty}
     <nav class="bottom">
       {#if selecting}
-        <div class="glass capsule selecting">
+        <div class="glass capsule selecting" in:barIn>
           <SelectionBar />
         </div>
       {:else}
-        <div class="views">
+        <div class="views" in:barIn>
           <Segmented options={VIEWS} value={store.view} label="View" onselect={(view) => (store.view = view)} />
         </div>
-        <button class="glass primary add" aria-label="Add photos" onclick={pick} disabled={!!store.adding}>
+        <button class="glass primary add" aria-label="Add photos" onclick={pick} disabled={!!store.adding} in:barIn>
           <Icon name="plus" size={24} />
         </button>
       {/if}
@@ -132,9 +136,26 @@
 
 <div class="toast-region" role="status">
   {#if store.notice}
-    <div class="toast glass">
+    <div
+      class="toast glass"
+      role="group"
+      aria-label="Notice"
+      in:toastIn
+      out:toastOut
+      onpointerenter={() => (toastHeld = true)}
+      onpointerleave={() => (toastHeld = false)}
+      onfocusin={() => (toastHeld = true)}
+      onfocusout={() => (toastHeld = false)}
+    >
       <span>{store.notice}</span>
-      <button class="ghost icon-button" aria-label="Dismiss" onclick={() => (store.notice = null)}>
+      <button
+        class="ghost icon-button"
+        aria-label="Dismiss"
+        onclick={() => {
+          toastHeld = false;
+          store.notice = null;
+        }}
+      >
         <Icon name="close" size={18} />
       </button>
     </div>
@@ -185,6 +206,7 @@
   }
   .title .muted {
     font-size: 15px;
+    white-space: nowrap;
   }
   main {
     flex: 1;
@@ -291,16 +313,19 @@
     width: min(calc(100% - 32px), 480px);
     z-index: 10;
   }
+  /* A pill while it fits on one line (radius = half its 52 px height), a rounded card once it wraps. */
   .toast {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     padding: 4px 4px 4px 16px;
-    border-radius: 999px;
+    border-radius: 26px;
   }
   .toast span {
     flex: 1;
-    padding: 8px 0;
+    min-width: 0;
+    padding: 10px 0;
+    overflow-wrap: anywhere;
   }
   .toast button {
     flex: none;

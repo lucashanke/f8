@@ -1,8 +1,10 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { store } from '../lib/app-store';
-  import { slideNote, warningText } from '../lib/describe';
+  import { MAX_SLIDES } from '../lib/carousel';
+  import { slideNote, tooManyText, warningText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
+  import { prefersReducedMotion } from '../lib/motion';
   import type { Anchor } from '../lib/layout/types';
   import Icon from './Icon.svelte';
   import Segmented from './Segmented.svelte';
@@ -16,7 +18,8 @@
 
   let track: HTMLDivElement;
 
-  function go(index: number, behavior: ScrollBehavior = 'smooth') {
+  /** A tap on a dot glides there; keys and reduced motion jump. */
+  function go(index: number, behavior: ScrollBehavior = prefersReducedMotion() ? 'instant' : 'smooth') {
     track.scrollTo({ left: index * track.clientWidth, behavior });
   }
 
@@ -29,11 +32,12 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
-    if (event.key === 'ArrowRight') go(Math.min(store.current + 1, store.slides.length - 1));
-    if (event.key === 'ArrowLeft') go(Math.max(store.current - 1, 0));
+    if (event.key === 'ArrowRight') go(Math.min(store.current + 1, store.slides.length - 1), 'instant');
+    if (event.key === 'ArrowLeft') go(Math.max(store.current - 1, 0), 'instant');
   }
 
   let slide = $derived(store.slides[store.current]);
+  let tooMany = $derived(tooManyText(store.slides.length));
   let layout = $derived(store.layouts[store.current]);
 
   /** Photos whose height is being cropped, so the anchor decides what's kept. */
@@ -86,17 +90,19 @@
     {/each}
   </div>
 
-  <div class="dots" role="tablist" aria-label="Slides">
-    {#each store.slides as _, i (i)}
-      <button
-        class="dot"
-        role="tab"
-        aria-selected={i === store.current}
-        aria-label="Slide {i + 1}"
-        onclick={() => go(i)}
-      ></button>
-    {/each}
-  </div>
+  {#if store.slides.length <= MAX_SLIDES}
+    <div class="dots" role="tablist" aria-label="Slides">
+      {#each store.slides as _, i (i)}
+        <button
+          class="dot"
+          role="tab"
+          aria-selected={i === store.current}
+          aria-label="Slide {i + 1}"
+          onclick={() => go(i)}
+        ></button>
+      {/each}
+    </div>
+  {/if}
 
   {#if slide && layout}
     <div class="column">
@@ -104,6 +110,10 @@
         <span class="tabular">{store.current + 1} of {store.slides.length}</span>
         <span class="muted">{slideNote(slide, layout)}</span>
       </p>
+
+      {#if tooMany}
+        <p class="warning">{tooMany}</p>
+      {/if}
 
       {#each layout.warnings as warning, w (w)}
         <p class="warning">{warningText(warning, store.nameOf)}</p>
@@ -161,15 +171,16 @@
       box-shadow: none;
     }
   }
+  /* Up to 20 dots on one line: they narrow rather than wrap on a small phone. */
   .dots {
     display: flex;
     justify-content: center;
-    flex-wrap: wrap;
     padding: 4px 16px;
   }
   .dot {
+    flex: 0 1 20px;
+    min-width: 0;
     min-height: 0;
-    width: 20px;
     height: 24px;
     padding: 0;
     border: none;
@@ -179,7 +190,10 @@
   .dot::after {
     content: '';
     position: absolute;
-    inset: 9px 7px;
+    inset: 9px auto;
+    left: 50%;
+    translate: -50% 0;
+    width: 6px;
     border-radius: 50%;
     background: var(--fill-strong);
     transition: background-color 0.2s ease;

@@ -26,6 +26,10 @@
   --glass-sheet: rgb(255 255 255 / 0.74);
   --glass-primary: rgb(26 26 25 / 0.86);
   --tap: 44px;
+  /* A strong ease-out for things arriving; src/lib/motion.ts uses its JS twin. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* iOS-like sheet curve (Ionic). */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.4;
@@ -33,6 +37,10 @@
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  /* No font inflation when the phone turns to landscape. */
+  -webkit-text-size-adjust: 100%;
+  /* Pull-to-refresh would reload the page and lose the carousel, which lives only in memory. */
+  overscroll-behavior-y: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -62,15 +70,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0s !important;
-    animation-duration: 0s !important;
-  }
-}
-
 *,
 *::before,
 *::after {
@@ -96,11 +95,26 @@ button {
   background: var(--surface);
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.1s ease, background-color 0.15s ease;
+  /* A long press on a control shouldn't select its label or open a callout. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background-color 0.15s ease;
 }
 
-button:active {
-  transform: scale(0.97);
+/*
+ * Reduced motion means gentler, not none: every component keeps its fades and
+ * colour changes, and puts its movement (scale, translate) behind this query.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 0.15s ease;
+  }
+  button:active {
+    transform: scale(0.97);
+  }
 }
 
 button:disabled {
@@ -151,14 +165,15 @@ button.danger {
   background: transparent;
   min-height: 40px;
   color: var(--muted);
-  font-weight: 500;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  /* One weight for both states: a bolder selected label would widen and nudge its neighbours. */
+  font-weight: 600;
+  /* The pill lands with the view it selects, which swaps instantly. */
+  transition: transform 160ms var(--ease-out);
 }
 
 .segmented button[aria-pressed='true'] {
   background: var(--glass-pill);
   color: var(--text);
-  font-weight: 600;
 }
 
 .segmented.quiet {
@@ -244,6 +259,8 @@ button.danger {
   background: var(--warn-bg);
   color: var(--warn);
   font-size: 14px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .field {
@@ -259,6 +276,17 @@ button.danger {
 .hint {
   font-size: 13px;
   color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* A mouse gets a quiet answer on hover; touch would keep it stuck after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  button.ghost:not(:disabled):hover {
+    background: var(--fill);
+  }
+  .segmented button:not([aria-pressed='true']):hover {
+    color: var(--text);
+  }
 }
 
 .column {

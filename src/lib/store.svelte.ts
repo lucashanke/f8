@@ -1,7 +1,7 @@
 import * as carousel from './carousel';
 import type { CarouselSlide } from './carousel';
 import { baseName, decodePhoto, type StoredPreview, type Decoder } from './decode';
-import { pairErrorText } from './describe';
+import { pairErrorText, unreadableText } from './describe';
 import type { ExportJob } from './export/pipeline';
 import type { ExportRequest } from './export/protocol';
 import { makeFrame } from './layout/frame';
@@ -98,7 +98,7 @@ export class Store {
       this.adding = { done: done + 1, total: images.length };
     }
     this.adding = null;
-    if (failed.length) this.notice = `Couldn't read ${failed.join(', ')}. Use JPEG, PNG or WebP.`;
+    if (failed.length) this.notice = unreadableText(failed);
   }
 
   toggleSelected(id: string): void {
