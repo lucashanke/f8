@@ -12,6 +12,10 @@
     // Two photos with a cut line between them.
     unpair: 'M5 3h14v6H5zM5 15h14v6H5zM3 12h2M9 12h2M13 12h2M19 12h2',
     'unpair-sideways': 'M3 5h6v14H3zM15 5h6v14h-6zM12 3v2M12 9v2M12 13v2M12 19v2',
+    // A list of thumbnails, for the Slides view.
+    slides: 'M3 4h6v6H3zM3 14h6v6H3zM13 7h8M13 17h8',
+    // One print with the carousel's dots under it, for the Preview view.
+    preview: 'M6 3h12v13H6zM8.5 20h.5v.5h-.5zM11.75 20h.5v.5h-.5zM15 20h.5v.5h-.5z',
     trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
   } as const;
 

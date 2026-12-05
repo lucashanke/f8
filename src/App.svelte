@@ -12,10 +12,10 @@
   import { barIn, toastIn, toastOut } from './lib/motion';
   import type { View } from './lib/store.svelte';
 
-  const VIEWS: { value: View; label: string }[] = [
-    { value: 'slides', label: 'Slides' },
-    { value: 'preview', label: 'Preview' },
-  ];
+  const VIEWS = [
+    { value: 'slides', label: 'Slides', icon: 'slides' },
+    { value: 'preview', label: 'Preview', icon: 'preview' },
+  ] as const satisfies readonly { value: View; label: string; icon: string }[];
 
   let settings: SettingsSheet;
   let exporter: ExportSheet;
