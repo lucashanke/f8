@@ -3,3 +3,4 @@ dist/
 .DS_Store
 /*.jpg
 /*.jpeg
+__pycache__/

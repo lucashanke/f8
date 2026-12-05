@@ -3,7 +3,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["svelte", "vite/client"],
+    "types": ["svelte", "vite/client", "vite-plugin-pwa/client"],
     "allowJs": true,
     "checkJs": true,
     "noUncheckedIndexedAccess": true,
