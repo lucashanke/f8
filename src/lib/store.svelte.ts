@@ -70,12 +70,22 @@ export class Store {
   constructor(storage: KeyValueStorage, decode: Decoder = decodePhoto) {
     this.#storage = storage;
     this.#decode = decode;
-    this.settings = parseSettings(storage.getItem(SETTINGS_KEY));
+    let stored: string | null = null;
+    try {
+      stored = storage.getItem(SETTINGS_KEY);
+    } catch {
+      // storage blocked: start from defaults
+    }
+    this.settings = parseSettings(stored);
   }
 
   setSettings(patch: Partial<Settings>): void {
     Object.assign(this.settings, patch);
-    this.#storage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+    try {
+      this.#storage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+    } catch {
+      // storage full or blocked: keep the change for this session only
+    }
   }
 
   previewsOf = (photoId: string): StoredPreview[] => this.#assets.get(photoId)?.previews ?? NO_PREVIEWS;
