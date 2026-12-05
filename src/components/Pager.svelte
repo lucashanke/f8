@@ -5,16 +5,10 @@
   import { slideNote, tooManyText, warningText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
   import { prefersReducedMotion } from '../lib/motion';
-  import type { Anchor, Photo, Slide, SlideLayout } from '../lib/layout/types';
+  import type { Photo, Placement, Slide, SlideLayout } from '../lib/layout/types';
   import Icon from './Icon.svelte';
-  import Segmented from './Segmented.svelte';
+  import CropHandle from './CropHandle.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
-
-  const ANCHORS: { value: Anchor; label: string }[] = [
-    { value: 'top', label: 'Top' },
-    { value: 'center', label: 'Centre' },
-    { value: 'bottom', label: 'Bottom' },
-  ];
 
   let track: HTMLDivElement;
 
@@ -39,10 +33,10 @@
   let tooMany = $derived(tooManyText(store.slides.length));
 
   /** Photos whose height is being cropped, so the anchor decides what's kept. */
-  function anchorable(slide: Slide, layout: SlideLayout): Photo[] {
-    return slidePhotos(slide).filter((p) => {
-      const placement = layout.placements.find((pl) => pl.photoId === p.id);
-      return placement !== undefined && placement.source.height < p.height;
+  function anchorable(slide: Slide, layout: SlideLayout): { photo: Photo; placement: Placement }[] {
+    return slidePhotos(slide).flatMap((photo) => {
+      const placement = layout.placements.find((pl) => pl.photoId === photo.id);
+      return placement !== undefined && placement.source.height < photo.height ? [{ photo, placement }] : [];
     });
   }
 
@@ -61,7 +55,7 @@
   }
 
   function anchorLabel(slide: Slide, photoId: string): string {
-    if (slide.kind !== 'pair') return 'Keep when cropping';
+    if (slide.kind !== 'pair') return 'Crop';
     return slide.photos[0].id === photoId ? 'Top photo' : 'Bottom photo';
   }
 </script>
@@ -97,6 +91,16 @@
             {:else}
               <div class="placeholder" style:aspect-ratio="{store.frame.width} / {store.frame.height}"></div>
             {/if}
+            {#each anchorable(s, layout) as { photo, placement } (photo.id)}
+              <CropHandle
+                photoId={photo.id}
+                anchor={photo.anchor}
+                dest={placement.dest}
+                slideWidth={layout.width}
+                slideHeight={layout.height}
+                label={anchorLabel(s, photo.id)}
+              />
+            {/each}
             <div class="photo-actions">
               {#if s.kind === 'pair'}
                 <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)}>
@@ -125,19 +129,6 @@
 
           {#each layout.warnings as warning, w (w)}
             <p class="warning">{warningText(warning, store.nameOf)}</p>
-          {/each}
-
-          {#each anchorable(s, layout) as photo (photo.id)}
-            <div class="anchor">
-              <span class="label">{anchorLabel(s, photo.id)}</span>
-              <Segmented
-                options={ANCHORS}
-                value={photo.anchor}
-                label={anchorLabel(s, photo.id)}
-                onselect={(anchor) => store.setAnchor(photo.id, anchor)}
-                quiet
-              />
-            </div>
           {/each}
         </div>
       </div>
@@ -287,11 +278,5 @@
   }
   .remove {
     color: var(--danger);
-  }
-  .anchor {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
   }
 </style>
