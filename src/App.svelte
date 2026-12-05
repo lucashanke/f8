@@ -31,7 +31,14 @@
     return () => clearTimeout(timer);
   });
 
-  function pick() {
+  /**
+   * iOS anchors its Photo Library / Take Photo / Choose Files menu to the file
+   * input, not to the button that was tapped, so move the input under the button first.
+   */
+  function pick(event: MouseEvent & { currentTarget: HTMLElement }) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    fileInput.style.left = `${rect.left + rect.width / 2}px`;
+    fileInput.style.top = `${rect.top + rect.height / 2}px`;
     fileInput.click();
   }
 
@@ -60,9 +67,10 @@
 <svelte:window ondragover={onDragOver} ondragleave={() => (dragging = false)} ondrop={onDrop} />
 <svelte:document onvisibilitychange={() => (hidden = document.hidden)} />
 
-<input bind:this={fileInput} class="sr-only" type="file" accept="image/*" multiple onchange={onFiles} tabindex="-1" />
+<input bind:this={fileInput} class="sr-only file-input" type="file" accept="image/*" multiple onchange={onFiles} tabindex="-1" />
 
-<div class="app">
+<!-- The preview fits the screen: no page scroll, the slide shrinks to make room. -->
+<div class="app" class:fit={!empty && store.view === 'preview'}>
   <header class="top">
     <div class="title">
       <h1>f/8</h1>
@@ -211,6 +219,22 @@
   main {
     flex: 1;
     padding-bottom: 12px;
+  }
+  .fit {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .fit main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .file-input {
+    position: fixed;
+    top: 0;
+    left: 0;
   }
   .empty {
     display: grid;

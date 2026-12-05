@@ -92,6 +92,8 @@
   }
   .close {
     display: inline-grid;
+    /* Safari stretches the grid row to the button's height and pins the label to its top. */
+    place-items: center;
   }
   .close > span {
     grid-area: 1 / 1;

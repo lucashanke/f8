@@ -5,7 +5,7 @@
   import { slideNote, tooManyText, warningText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
   import { prefersReducedMotion } from '../lib/motion';
-  import type { Anchor } from '../lib/layout/types';
+  import type { Anchor, SlideLayout } from '../lib/layout/types';
   import Icon from './Icon.svelte';
   import Segmented from './Segmented.svelte';
   import SlideCanvas from './SlideCanvas.svelte';
@@ -50,6 +50,20 @@
       : [],
   );
 
+  /**
+   * The bottom-right corner of the photos, as insets from the slide's edges, so the
+   * buttons sit on a photo even when a banded pair leaves wide border below it.
+   */
+  function photoCorner(layout: SlideLayout | undefined): { right: string; bottom: string } {
+    if (!layout || layout.placements.length === 0) return { right: '0%', bottom: '0%' };
+    const right = Math.max(...layout.placements.map((p) => p.dest.x + p.dest.width));
+    const bottom = Math.max(...layout.placements.map((p) => p.dest.y + p.dest.height));
+    return {
+      right: `${((layout.width - right) / layout.width) * 100}%`,
+      bottom: `${((layout.height - bottom) / layout.height) * 100}%`,
+    };
+  }
+
   function anchorLabel(photoId: string): string {
     if (slide?.kind !== 'pair') return 'Keep when cropping';
     return slide.photos[0].id === photoId ? 'Top photo' : 'Bottom photo';
@@ -61,11 +75,13 @@
 <section class="pager" aria-roledescription="carousel" aria-label="Carousel preview">
   <div class="track" bind:this={track} onscroll={onScroll}>
     {#each store.slides as s, i (s.id)}
+      {@const corner = photoCorner(store.layouts[i])}
       <div class="page" aria-roledescription="slide" aria-label="{i + 1} of {store.slides.length}">
         <div
           class="frame"
-          style:--border-x="{(store.frame.border / store.frame.width) * 100}%"
-          style:--border-y="{(store.frame.border / store.frame.height) * 100}%"
+          style:--ratio={store.frame.width / store.frame.height}
+          style:--photo-right={corner.right}
+          style:--photo-bottom={corner.bottom}
         >
           {#if Math.abs(i - store.current) <= 1}
             <SlideCanvas layout={store.layouts[i]!} label="Slide {i + 1}" />
@@ -105,7 +121,7 @@
   {/if}
 
   {#if slide && layout}
-    <div class="column">
+    <div class="column info">
       <p class="position">
         <span class="tabular">{store.current + 1} of {store.slides.length}</span>
         <span class="muted">{slideNote(slide, layout)}</span>
@@ -137,10 +153,23 @@
 </section>
 
 <style>
+  /*
+   * Fills the space between the top and bottom bars without scrolling the page:
+   * the notes below take what they need, and the slide shrinks to fit the rest.
+   */
+  .pager {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .track {
-    padding: 8px 0 12px;
+    flex: 1;
+    min-height: 0;
+    padding: 8px 0 4px;
     display: flex;
     overflow-x: auto;
+    overflow-y: hidden;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
@@ -155,27 +184,25 @@
     display: grid;
     place-items: center;
     padding: 0 16px;
+    container-type: size;
   }
   .frame {
     position: relative;
-    width: min(100%, 60dvh * 0.75, 560px);
+    width: min(100cqw, 100cqh * var(--ratio), 560px);
     box-shadow: var(--print-shadow);
   }
-  /* On a phone, edge to edge like a post in the Instagram feed. */
+  /* On a phone, edge to edge like a post in the Instagram feed, when the height allows. */
   @media (max-width: 599px) {
     .page {
       padding: 0;
     }
-    .frame {
-      width: 100%;
-      box-shadow: none;
-    }
   }
   /* Up to 20 dots on one line: they narrow rather than wrap on a small phone. */
   .dots {
+    flex: none;
     display: flex;
     justify-content: center;
-    padding: 4px 16px;
+    padding: 0 16px;
   }
   .dot {
     flex: 0 1 20px;
@@ -201,6 +228,36 @@
   .dot[aria-selected='true']::after {
     background: var(--accent);
   }
+  /* Never more than a third of the screen, so the slide always shows; scrolls inside if it must. */
+  /* Room for the position line and a two-line warning, so slides with and without one are the same size. */
+  .info {
+    flex: none;
+    min-height: 100px;
+    align-content: start;
+    width: 100%;
+    max-height: 33dvh;
+    overflow-y: auto;
+    padding-bottom: 4px;
+  }
+  /* A phone on its side has no height to spare: the notes go beside the slide instead of under it. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .pager {
+      display: grid;
+      grid-template: 'track info' 1fr 'dots info' auto / 1fr minmax(0, 340px);
+    }
+    .track {
+      grid-area: track;
+    }
+    .dots {
+      grid-area: dots;
+    }
+    .info {
+      grid-area: info;
+      max-height: none;
+      min-height: 0;
+      padding-top: 16px;
+    }
+  }
   .position {
     margin: 0;
     display: flex;
@@ -212,9 +269,9 @@
   }
   .photo-actions {
     position: absolute;
-    /* Inside the photo's corner, whatever the border width. */
-    bottom: calc(var(--border-y) + 8px);
-    right: calc(var(--border-x) + 8px);
+    /* Inside the corner of the photos, wherever the layout put them. */
+    bottom: calc(var(--photo-bottom) + 8px);
+    right: calc(var(--photo-right) + 8px);
     display: flex;
     gap: 8px;
   }

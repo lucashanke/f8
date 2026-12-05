@@ -22,7 +22,12 @@
 
 <!-- A tap on the backdrop (the dialog itself, outside .sheet) closes it. -->
 <dialog bind:this={dialog} aria-labelledby={id} {onclose} onclick={(e) => e.target === dialog && dialog.close()}>
-  <div class="sheet glass">
+  <!--
+    showModal() focuses the first control, and iOS Safari rings it as if reached by keyboard.
+    Focus the panel instead: Tab still goes to the first control.
+  -->
+  <!-- svelte-ignore a11y_autofocus -->
+  <div class="sheet glass" tabindex="-1" autofocus>
     <header>
       <h2 {id}>{title}</h2>
       {@render action()}
@@ -112,6 +117,9 @@
     display: grid;
     gap: 20px;
     padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  .sheet:focus {
+    outline: none;
   }
   @media (prefers-reduced-transparency: reduce) {
     .sheet {
