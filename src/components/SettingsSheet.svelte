@@ -14,7 +14,18 @@
   const capitalise = (s: string) => s[0]!.toUpperCase() + s.slice(1);
   const ratios = (Object.keys(RATIOS) as Ratio[]).map((value) => ({ value, label: value }));
   const sharpens = (Object.keys(SHARPEN) as Sharpen[]).map((value) => ({ value, label: capitalise(value) }));
-  const isPreset = $derived(COLOR_PRESETS.some((c) => c.value === store.settings.color));
+  const preset = $derived(COLOR_PRESETS.find((c) => c.value === store.settings.color));
+
+  const RATIO_HINTS: Record<Ratio, string> = {
+    '3:4': 'Fills a profile grid tile exactly. The usual pick.',
+    '4:5': 'For scheduling apps that don’t take 3:4 yet. The grid hides a sliver of each side.',
+  };
+  const SHARPEN_HINTS: Record<Sharpen, string> = {
+    none: 'For photos you already sharpened in your editor.',
+    low: 'A light touch, kind to skin, sky and film grain.',
+    standard: 'Restores the crispness lost shrinking to 1080 px. Right for most photos.',
+    high: 'For fine detail like landscapes and architecture. Can look gritty on faces.',
+  };
 </script>
 
 <Sheet bind:this={sheet} title="Frame">
@@ -30,9 +41,9 @@
       label="Ratio"
       onselect={(ratio) => store.setSettings({ ratio })}
     />
-    <span class="hint tabular">
-      {store.frame.width} × {store.frame.height},
-      {store.settings.ratio === '3:4' ? 'matches the profile grid.' : 'for scheduling tools. The grid trims its sides.'}
+    <span class="hint">
+      <span class="tabular">{store.frame.width} × {store.frame.height} px.</span>
+      {RATIO_HINTS[store.settings.ratio]}
     </span>
   </div>
 
@@ -49,11 +60,16 @@
       value={store.settings.border}
       oninput={(e) => store.setSettings({ border: e.currentTarget.valueAsNumber })}
     />
-    <span class="hint">Same on all four sides and between paired photos.</span>
+    <span class="hint">
+      Around each photo and between pairs. Keep it the same from post to post and your grid reads as one series.
+    </span>
   </label>
 
   <div class="field">
-    <span class="label">Border colour</span>
+    <span class="label row">
+      <span>Border colour</span>
+      <span>{preset?.name ?? 'Custom'}</span>
+    </span>
     <div class="swatches">
       {#each COLOR_PRESETS as preset (preset.value)}
         <button
@@ -64,7 +80,7 @@
           onclick={() => store.setSettings({ color: preset.value })}
         ></button>
       {/each}
-      <label class="swatch custom" class:active={!isPreset} style:--swatch={store.settings.color}>
+      <label class="swatch custom" class:active={!preset} style:--swatch={store.settings.color}>
         <span class="sr-only">Custom colour</span>
         <input
           type="color"
@@ -73,6 +89,9 @@
         />
       </label>
     </div>
+    <span class="hint">
+      Also fills the bands beside photos that aren’t cropped. The last circle picks any colour.
+    </span>
   </div>
 
   <div class="field">
@@ -83,7 +102,9 @@
       label="Sharpening"
       onselect={(sharpen) => store.setSettings({ sharpen })}
     />
-    <span class="hint">Applied to the exported files, for screens.</span>
+    <span class="hint">
+      {SHARPEN_HINTS[store.settings.sharpen]} Applied on export.
+    </span>
   </div>
 </Sheet>
 
