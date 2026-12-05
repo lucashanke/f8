@@ -28,6 +28,6 @@ describe('brand colours stay in step', () => {
   });
 
   it('the icon draws its glyphs in the default border colour', () => {
-    expect(iconSvg).toContain(`stroke="${COLOR_PRESETS[0]!.value}"`);
+    expect(iconSvg).toContain(`fill="${COLOR_PRESETS[0]!.value}"`);
   });
 });

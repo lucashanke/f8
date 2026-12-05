@@ -24,7 +24,7 @@ export default defineConfig({
       registerType: 'prompt',
       // Install icons are fetched by the OS when installing, so only the favicon needs precaching.
       includeManifestIcons: false,
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'favicon.ico'],
       manifest: {
         name: APP_NAME,
         short_name: APP_NAME,
@@ -35,8 +35,8 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          // Same file: the glyphs sit inside the maskable safe zone.
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Smaller artwork, so Android's circle and squircle masks don't crop the ƒ or the index mark.
+          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),

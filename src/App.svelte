@@ -1,6 +1,7 @@
 <script lang="ts">
   import ExportSheet from './components/ExportSheet.svelte';
   import Icon from './components/Icon.svelte';
+  import Logo from './components/Logo.svelte';
   import Pager from './components/Pager.svelte';
   import Segmented from './components/Segmented.svelte';
   import SelectionBar from './components/SelectionBar.svelte';
@@ -73,7 +74,7 @@
 <div class="app" class:fit={!empty && store.view === 'preview'}>
   <header class="top">
     <div class="title">
-      <h1>f/8</h1>
+      <h1><Logo height={32} /></h1>
       {#if store.adding}
         <span class="muted tabular" role="status">Adding {store.adding.done + 1}/{store.adding.total}…</span>
       {:else if !empty}
@@ -208,9 +209,7 @@
   }
   h1 {
     margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+    line-height: 0;
   }
   .title .muted {
     font-size: 15px;
