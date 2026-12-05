@@ -14,11 +14,41 @@ const brandHtml = (): Plugin => ({
     ),
 });
 
+/**
+ * GitHub Pages can't send headers, so the Content Security Policy goes in a
+ * <meta> tag: only the app's own scripts, styles and workers, photos as blob:
+ * URLs, and nothing fetched from anywhere else. Build only: the dev server
+ * injects CSS as <style> tags and talks to the page over a websocket.
+ * (frame-ancestors is ignored in a <meta> tag, so framing can't be blocked here.)
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' blob: data:",
+  "worker-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
+const securityHtml = (): Plugin => ({
+  name: 'security-html',
+  apply: 'build',
+  transformIndexHtml: (html) =>
+    html.replace(
+      '<meta charset="UTF-8" />',
+      `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />\n    <meta name="referrer" content="no-referrer" />`,
+    ),
+});
+
 export default defineConfig({
   base: '/',
   plugins: [
     svelte(),
     brandHtml(),
+    securityHtml(),
     VitePWA({
       // No automatic reload: src/lib/install-updates.svelte.ts applies a new version only when no carousel is open.
       registerType: 'prompt',
