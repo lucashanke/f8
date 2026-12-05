@@ -46,6 +46,27 @@ describe('settings', () => {
     expect(JSON.parse(storage.data[SETTINGS_KEY]!)).toEqual({ ...DEFAULT_SETTINGS, ratio: '4:5', border: 10 });
     expect(store.frame).toMatchObject({ width: 1080, height: 1350, border: 10 });
   });
+
+  it('starts from defaults and keeps changes in memory when storage throws', () => {
+    const broken: KeyValueStorage = {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    const store = new Store(broken);
+    expect(store.settings).toEqual(DEFAULT_SETTINGS);
+    expect(() => store.setSettings({ ratio: '4:5' })).not.toThrow();
+    expect(store.settings.ratio).toBe('4:5');
+  });
+
+  it('ignores outdated or corrupt saved settings field by field', () => {
+    const storage = memoryStorage({ [SETTINGS_KEY]: JSON.stringify({ ratio: '1:1', border: 15, extra: true }) });
+    expect(new Store(storage).settings).toEqual({ ...DEFAULT_SETTINGS, border: 15 });
+    expect(new Store(memoryStorage({ [SETTINGS_KEY]: '{not json' })).settings).toEqual(DEFAULT_SETTINGS);
+  });
 });
 
 describe('adding photos', () => {
