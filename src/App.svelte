@@ -316,6 +316,8 @@
     view-transition-name: bottom-bar;
     position: sticky;
     bottom: 0;
+    /* Above photos flying over the list (lib/flight.ts). */
+    z-index: 2;
     display: flex;
     align-items: center;
     gap: 10px;

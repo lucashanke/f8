@@ -31,6 +31,8 @@
   --tap: 44px;
   /* A strong ease-out for things arriving; src/lib/motion.ts uses its JS twin. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Something moving from one place on screen to another. */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   /* iOS-like sheet curve (Ionic). */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -359,4 +361,18 @@ button.danger {
   from {
     opacity: 0;
   }
+}
+
+/* lib/flight.ts: a copy of a photo on its way to its new place after a pair, unpair or swap. */
+.flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flight {
+  position: absolute;
+  transform-origin: 0 0;
+  pointer-events: none;
 }

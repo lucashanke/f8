@@ -1,6 +1,7 @@
 <script lang="ts">
   import { store } from '../lib/app-store';
   import type { SlideLayout } from '../lib/layout/types';
+  import { slideCanvas } from '../lib/flight';
   import { drawSlide } from '../lib/render/preview';
 
   let { layout, label }: { layout: SlideLayout; label: string } = $props();
@@ -33,9 +34,11 @@
   role="img"
   aria-label={label}
   bind:clientWidth={cssWidth}
+  style:background={store.settings.color}
   style:aspect-ratio="{layout.width} / {layout.height}"
 >
-  <canvas bind:this={canvas}></canvas>
+  <!-- Hidden while a photo flies off or onto it (lib/flight.ts): the paper behind shows. -->
+  <canvas bind:this={canvas} {@attach slideCanvas(() => layout)}></canvas>
 </div>
 
 <style>

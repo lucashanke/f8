@@ -5,6 +5,7 @@
   import { slideNote, tooManyText, warningText } from '../lib/describe';
   import { slidePhotos } from '../lib/layout/layout';
   import { tick } from '../lib/haptics';
+  import { flyPhotos } from '../lib/flight';
   import { prefersReducedMotion } from '../lib/motion';
   import type { Photo, Placement, Slide, SlideLayout } from '../lib/layout/types';
   import Icon from './Icon.svelte';
@@ -116,6 +117,7 @@
         <div class="stage">
           <div
             class="frame"
+            data-flight-root
             style:--ratio={store.frame.width / store.frame.height}
             style:view-transition-name={i === store.current ? 'slide-hero' : undefined}
           >
@@ -138,10 +140,10 @@
               {/each}
               <div class="photo-actions">
                 {#if s.kind === 'pair'}
-                  <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => store.swap(i)} {@attach tick}>
+                  <button class="glass icon-button" aria-label="Swap the photos on slide {i + 1}" onclick={() => flyPhotos(store, () => store.swap(i))} {@attach tick}>
                     <Icon name={sideBySide(layout) ? 'swap-sideways' : 'swap'} />
                   </button>
-                  <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => store.unpair(i)} {@attach tick}>
+                  <button class="glass icon-button" aria-label="Unpair slide {i + 1}" onclick={() => flyPhotos(store, () => store.unpair(i))} {@attach tick}>
                     <Icon name={sideBySide(layout) ? 'unpair-sideways' : 'unpair'} />
                   </button>
                 {/if}

@@ -23,29 +23,35 @@ export const MS = {
   barEnter: 160,
   toastEnter: 260,
   toastExit: 180,
+  /** A photo flying to its new place after a pair, unpair or swap (lib/flight.ts). */
+  flight: 280,
 } as const;
 
 /** app.css's --ease-out, for JS that takes a CSS curve (SortableJS). */
 export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+/** app.css's --ease-in-out, for something moving from one place on screen to another. */
+export const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
 
 /** Svelte runs these in JS, so app.css's reduced-motion rule can't reach them. */
 export function prefersReducedMotion(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
-type Params = { instant?: boolean; reduced?: boolean };
+/** `still`: fade only, as when the row's photo flies in on its own (lib/flight.ts). */
+type Params = { instant?: boolean; reduced?: boolean; still?: boolean };
 
 /** How far an element travels on the way in or out: from `scale` and `y` px down, to rest. */
 type Path = { scale: number; y?: number; duration: number };
 
 /** Reduced motion keeps the fade and drops the movement. */
-function appear({ scale, y = 0, duration }: Path, { instant = false, reduced = prefersReducedMotion() }: Params) {
+function appear({ scale, y = 0, duration }: Path, { instant = false, reduced = prefersReducedMotion(), still = false }: Params) {
   return {
     duration: instant ? 0 : duration,
     easing: quintOut,
     // `scale` and `translate`, not `transform`: Svelte pins a leaving row with an inline transform.
     css: (t: number) => {
-      if (reduced) return `opacity: ${t}`;
+      if (reduced || still) return `opacity: ${t}`;
       const css = `opacity: ${t}; scale: ${scale + (1 - scale) * t}`;
       return y ? `${css}; translate: 0 ${(1 - t) * y}px` : css;
     },

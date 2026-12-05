@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { quintOut } from 'svelte/easing';
 import css from '../src/app.css?raw';
-import { EASE_OUT, MS, barIn, pinAt, prefersReducedMotion, rowIn, rowMove, rowOut, toastIn, toastOut } from '../src/lib/motion';
+import { EASE_IN_OUT, EASE_OUT, MS, barIn, pinAt, prefersReducedMotion, rowIn, rowMove, rowOut, toastIn, toastOut } from '../src/lib/motion';
 
 /** A 300 × 70 row at rest, as flip() measures it. */
 const node = { clientWidth: 300, clientHeight: 70, parentElement: null, style: {} } as unknown as HTMLElement;
@@ -71,6 +71,16 @@ describe('timing', () => {
     expect(css).toContain(`--ease-out: ${EASE_OUT};`);
   });
 
+  it('pairs EASE_IN_OUT with --ease-in-out in app.css', () => {
+    expect(EASE_IN_OUT).toBe('cubic-bezier(0.77, 0, 0.175, 1)');
+    expect(css).toContain(`--ease-in-out: ${EASE_IN_OUT};`);
+  });
+
+  it('lands a flying photo after the rows around it have settled', () => {
+    expect(MS.flight).toBeGreaterThanOrEqual(MS.rowEnter);
+    expect(MS.flight).toBeGreaterThanOrEqual(MS.rowMove);
+  });
+
 });
 
 describe.each([
@@ -124,6 +134,14 @@ describe.each([
     expect(fn(node).css(0)).toBe('opacity: 0');
     mockReducedMotion(false);
     expect(fn(node).css(0)).toContain('scale');
+  });
+
+  it('only fades when told to keep still, whatever the system setting', () => {
+    mockReducedMotion(false);
+    const { css, duration: d } = fn(node, { still: true });
+    expect(d).toBe(duration);
+    expect(css(0)).toBe('opacity: 0');
+    expect(css(1)).toBe('opacity: 1');
   });
 
   it('takes no time when told to be instant', () => {

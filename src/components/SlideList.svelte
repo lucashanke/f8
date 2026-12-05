@@ -5,6 +5,7 @@
   import { slideCount, slideNote, slideNumber, tooManyText } from '../lib/describe';
   import { REORDER_EDGES, dropZone } from '../lib/drag';
   import { slidePhotos } from '../lib/layout/layout';
+  import { arrivesByAir } from '../lib/flight';
   import { tick } from '../lib/haptics';
   import { EASE_OUT, prefersReducedMotion, rowIn, rowMove, rowOut } from '../lib/motion';
   import Icon from './Icon.svelte';
@@ -108,7 +109,7 @@
       class:pair-target={pairTarget === slide.id}
       data-id={slide.id}
       animate:rowMove={{ instant: drop.settled }}
-      in:rowIn
+      in:rowIn={{ still: arrivesByAir(slide) }}
       out:rowOut={{ instant: drop.settled, before: before.get(slide.id) }}
     >
       <button class="handle ghost icon-button" aria-label="Drag to reorder slide {i + 1}">
@@ -117,7 +118,6 @@
       <button class="main" aria-pressed={isSelected} onclick={() => store.toggleSelected(slide.id)} {@attach tick}>
         <span
           class="thumb"
-          style:background={store.settings.color}
           style:view-transition-name={i === store.current ? 'slide-hero' : undefined}
           {@attach develop(slidePhotos(slide))}
         ><SlideCanvas {layout} label="Slide {i + 1}" /></span>

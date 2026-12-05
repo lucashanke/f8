@@ -1,6 +1,7 @@
 <script lang="ts">
   import { store } from '../lib/app-store';
   import { flushSync } from 'svelte';
+  import { flyPhotos } from '../lib/flight';
   import { viewTransition } from '../lib/motion';
   import Icon from './Icon.svelte';
 
@@ -22,7 +23,7 @@
   </button>
   <span class="count tabular">{#if indices.length > 1}{indices.length} selected{/if}</span>
   {#if indices.length === 2}
-    <button class="primary" onclick={() => store.pairSelected()}>Pair</button>
+    <button class="primary" onclick={() => flyPhotos(store, () => store.pairSelected())}>Pair</button>
   {/if}
   {#if index !== undefined && slide}
     <button class="ghost preview" onclick={() => preview(index)}>
@@ -30,10 +31,10 @@
       <span class="preview-label">Preview</span>
     </button>
     {#if slide.kind === 'pair'}
-      <button class="ghost icon-button" aria-label="Swap the photos" onclick={() => store.swap(index)}>
+      <button class="ghost icon-button" aria-label="Swap the photos" onclick={() => flyPhotos(store, () => store.swap(index))}>
         <Icon name="swap" />
       </button>
-      <button class="ghost icon-button" aria-label="Unpair" onclick={() => store.unpair(index)}>
+      <button class="ghost icon-button" aria-label="Unpair" onclick={() => flyPhotos(store, () => store.unpair(index))}>
         <Icon name="unpair" />
       </button>
     {/if}
